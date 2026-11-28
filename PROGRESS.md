@@ -3,7 +3,7 @@
 > Cập nhật: 2026-11-28 · Nhánh: main
 
 ## Đang làm
-- PR #17 (nháp): trả 3 nợ 🟢 của review UACM-lite (checkpoint cũ có object lồng trong list không còn tắc ghi; che mật khẩu chữ thuần dạng gán) — chờ review độc lập + CI, người dùng quyết merge. Tối ưu token theo bằng chứng đã merge (#16: `docs/toi-uu-token.md`, `AGENTS.md` §3). Vòng đời context (UACM-lite) đã merge (#15, observe-only). Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#16; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
+- PR #19 (nháp): trả 4 nợ 🟢 của review #17 (cờ `use_token=false` không bị che, nháy đóng phải đứng trước dấu tách, URL chỉ miễn khi mở đầu bằng `scheme://`, tài liệu nói đúng phạm vi che). Đã merge: #17 (checkpoint cũ không tắc ghi; che mật khẩu dạng gán, tiền tố `DB_PASSWORD`, giá trị trong nháy), #18 (bàn giao). Tối ưu token theo bằng chứng đã merge (#16: `docs/toi-uu-token.md`, `AGENTS.md` §3). Vòng đời context (UACM-lite) đã merge (#15, observe-only). Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#18; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
 
 ## Tiếp theo
 1. Khi có PR Dependabot nâng ruff (đã xong #11): luật mặc định đổi theo phiên bản — CI `lint` đỏ thì sửa lỗi mới trong cùng PR, không tắt luật.
@@ -27,5 +27,5 @@
 - 2026-11-28 (người dùng xác nhận) Mặc định cho phép mọi lệnh Bash, chỉ chặn lệnh cấm (`permissions.deny` + guard); cài sang dự án đích giữ nguyên mặc định này (đã nêu ở `docs/cai-dat.md`).
 
 ## Bàn giao phiên
-- 2026-11-28 · Commit cuối trên main: `10718ab` (#16) · Nhánh: main · CI #16: xanh 7/7 tại head `38b7425`, 2 review APPROVE · Mở: #17 (nhánh `seeker/optimistic-cray-vg4qfx`, gate cục bộ exit 0, 67 test) · Thread bảo mật #15 (prompt injection qua checkpoint brief) đã sửa, để mở chờ chủ repo đóng · Đang chặn: không · Câu hỏi cần người: merge #17 khi xanh?
+- 2026-11-28 · Commit cuối trên main: `615a066` (#18; #17 = `82394cc`) · Nhánh: main · CI #17: xanh 8/8 tại head `550a4eb`, review độc lập APPROVE 2 vòng · CI #18: xanh 7/7 · Thread bảo mật #15 (prompt injection qua checkpoint brief) đã sửa, để mở chờ chủ repo đóng · Đang chặn: không · Câu hỏi cần người: không
 - Dọn tay (permission từ chối khi agent xoá): worktree `/tmp/pr12wt2` và bản chép tạm trong scratchpad — không ảnh hưởng repo.
