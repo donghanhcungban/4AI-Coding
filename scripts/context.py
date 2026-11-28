@@ -72,8 +72,8 @@ SECRET_PATTERNS = [re.compile(p) for p in (
     _SECRET_WORD + r"\s*[=:]\s*[\"'](?!" + _FLAG + "(?!" + _SECRET_VAL + "))" + _SECRET_VAL + "{4,}",
     # "khoá: giá trị" có khoảng trắng dễ là câu văn ("fix token: expiry"): chỉ che khi giá trị giống bí mật —
     # có số và >= 6, hoặc >= 16, hoặc chữ hoa KHÔNG ở đầu + chữ thường và >= 8 (từ viết hoa chữ đầu như "Required" giữ
-    # nguyên), hoặc có ký hiệu và >= 6 (không tính / ? ! — đường dẫn, dấu câu). URL (mở đầu bằng scheme://) bỏ qua. Chữ thường ngắn vẫn lọt.
-    _SECRET_WORD + r"\s*[=:]\s*(?![A-Za-z][A-Za-z0-9+.-]*://)(?:(?=" + _SECRET_VAL + r"*\d)" + _SECRET_VAL + "{6,}|" + _SECRET_VAL + "{16,}|"
+    # nguyên), hoặc có ký hiệu và >= 6 (không tính / ? ! — đường dẫn, dấu câu). URL (scheme:// + tên miền có dấu chấm hoặc localhost) bỏ qua. Chữ thường ngắn vẫn lọt.
+    _SECRET_WORD + r"\s*[=:]\s*(?![A-Za-z][A-Za-z0-9+.-]*://(?:(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}|localhost)(?![A-Za-z0-9-]))(?:(?=" + _SECRET_VAL + r"*\d)" + _SECRET_VAL + "{6,}|" + _SECRET_VAL + "{16,}|"
     r"(?=" + _SECRET_VAL + r"*[a-z])(?=" + _SECRET_VAL + r"+[A-Z])" + _SECRET_VAL + "{8,}|"
     r"(?=" + _SECRET_VAL + r"*[@#$%^&*+\\|~])" + _SECRET_VAL + "{6,})",
 )]
@@ -437,8 +437,8 @@ def write_checkpoint(over, trigger, expect_revision, policy):
             raise RevisionConflict(f"revision hiện tại {prev_rev} != mong đợi {expect_revision}")
         cp = blank_checkpoint()
         dropped = []
-        if isinstance(prev, dict):  # bản cũ (trước khi có kiểm list) có thể lồng object trong list: lọc, không chặn mọi lần ghi
-            cp = deep_merge(cp, _scrub_lists(prune(prev, cp), cp, "$", dropped))
+        if isinstance(prev, dict):  # bản cũ/sửa tay có thể sai kiểu hoặc lồng object trong list: làm sạch, không chặn ghi
+            cp = deep_merge(cp, _scrub_prev(prune(prev, cp), cp, "$", dropped))
         cp = deep_merge(cp, over)
         auto = auto_fields(policy)
         for k, v in auto["git"].items():  # chỉ ghi đè khi dò được; không xoá giá trị cũ bằng None
@@ -470,15 +470,26 @@ def prune(val, tpl):
     return val
 
 
-def _scrub_lists(val, tpl, path, dropped):
-    """Bỏ phần tử object/list trong các trường list của checkpoint CŨ; ghi đường dẫn vào dropped. Đầu vào mới vẫn bị từ chối."""
-    if isinstance(tpl, dict) and isinstance(val, dict):
-        return {k: _scrub_lists(v, tpl[k], f"{path}.{k}", dropped) if k in tpl else v for k, v in val.items()}
-    if isinstance(tpl, list) and isinstance(val, list):
+def _scrub_prev(val, tpl, path, dropped):
+    """Làm sạch checkpoint CŨ trước khi gộp: phần tử object/list trong list bị bỏ, trường sai kiểu (bản cũ hoặc sửa tay)
+    trở về giá trị mẫu; ghi đường dẫn vào dropped. Không làm thế thì mọi lần ghi sau đều exit 2. Đầu vào mới vẫn bị từ chối."""
+    if isinstance(tpl, dict):
+        if not isinstance(val, dict):
+            dropped.append(path)
+            return copy.deepcopy(tpl)
+        return {k: _scrub_prev(v, tpl[k], f"{path}.{k}", dropped) if k in tpl else v for k, v in val.items()}
+    if isinstance(tpl, list):
+        if not isinstance(val, list):
+            dropped.append(path)
+            return []
         keep = [x for x in val if not isinstance(x, (dict, list))]
         if len(keep) != len(val):
             dropped.append(path)
         return keep
+    if (isinstance(tpl, str) and not isinstance(val, str)) or (
+            isinstance(tpl, int) and not isinstance(tpl, bool) and (isinstance(val, bool) or not isinstance(val, int))):
+        dropped.append(path)
+        return tpl
     return val
 
 
