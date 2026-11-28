@@ -11,4 +11,5 @@ awk '/^## /{keep = ($0 ~ /Đang làm|Tiếp theo|Quyết định|Bàn giao/)} NR
 echo
 branch=$(git -C "$root" rev-parse --abbrev-ref HEAD 2>/dev/null) && echo "Nhánh: $branch"
 git -C "$root" log -3 --oneline 2>/dev/null
+[ -f "$root/scripts/context.py" ] && python3 -I -B "$root/scripts/context.py" checkpoint brief 2>/dev/null
 exit 0

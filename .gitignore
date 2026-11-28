@@ -10,3 +10,5 @@ __pycache__/
 .claude/settings.local.json
 CLAUDE.local.md
 .venv/
+# Trạng thái UACM-lite (checkpoint, nhật ký sự kiện): không commit
+.baseline-state/

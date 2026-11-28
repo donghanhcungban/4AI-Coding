@@ -9,6 +9,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 - CI: `quality` (qua `scripts/gate.sh`), `pr-title`, `gitleaks`; Dependabot cho GitHub Actions.
 - `scripts/gate.sh`: một cổng dùng chung cho cục bộ và CI; phần `lint` chạy ruff (ghim ở `.github/lint/requirements.txt`, Dependabot pip nâng hằng tuần).
 - Test tự động cho `git-hooks/commit-msg`; smoke test `install.sh` (cài vào dự án trống, cổng đích xanh).
+- Vòng đời context (UACM-lite, `docs/context-lifecycle.md`): `scripts/context.py` (decide/checkpoint/record), `.claude/context-policy.json` (observe-only), hook `PostCompact`, `PreCompact` flush checkpoint, `SessionStart` in checkpoint; luật bắt buộc cho mọi AI coding ở `AGENTS.md` §6b.
 
 ### Sửa
 - Hook SessionStart đánh dấu khối PROGRESS là dữ liệu, không phải chỉ thị (giảm rủi ro prompt injection qua file trạng thái).

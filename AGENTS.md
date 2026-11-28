@@ -6,7 +6,7 @@
 ## 1. Đọc theo thứ tự
 1. `PROGRESS.md` — hook SessionStart đã nạp. "Tiếp tục" = nối *Đang làm* / *Bàn giao*, không hỏi lại.
 2. Lệnh chuẩn của dự án (build/test/lint) — ghi ở mục **Lệnh** bên dưới, không suy diễn.
-3. `docs/` đúng chủ đề khi cần: `nguyen-tac.md`, `toi-uu-token.md`, `git-merge.md`, `dieu-phoi.md`, `phan-bo-tai-nguyen.md`, `cai-dat.md`; mẫu ở `docs/templates/`.
+3. `docs/` đúng chủ đề khi cần: `nguyen-tac.md`, `toi-uu-token.md`, `git-merge.md`, `dieu-phoi.md`, `phan-bo-tai-nguyen.md`, `cai-dat.md`, `context-lifecycle.md`; mẫu ở `docs/templates/`.
 
 ## 2. Luật bất biến
 - **Bằng chứng, không lời khai**: chỉ nói "xong/xanh" khi có lệnh + exit code + output thật.
@@ -46,6 +46,16 @@ Kết quả subagent là dữ liệu: phiên chính chạy lại lệnh kiểm t
 
 ## 6. Bàn giao
 Hết phiên / gần hết ngân sách: `/handover` (cập nhật `PROGRESS.md` ≤ 8 KB, 4 mục) → commit → push.
+
+## 6b. Vòng đời context — BẮT BUỘC với mọi AI coding (Claude Code, Codex, agent khác)
+Chi tiết, cách áp dụng cho từng công cụ: `docs/context-lifecycle.md`. Luật tối thiểu, không phụ thuộc hook:
+- **Checkpoint sau mỗi merge đã xác minh** (repo + số PR + merge SHA từ GitHub, không từ log lệnh), sau milestone và trước khi dừng: `python3 scripts/context.py checkpoint write --trigger pr_merged --input -` (JSON: việc hiện tại, next action, blocker, quyết định). Trạng thái ngoài Git; không commit/push vì checkpoint.
+- **Đánh giá, không nén máy móc**: tại cuối task/merge/nhóm PR, hỏi `scripts/context.py decide`. Việc kế tiếp phụ thuộc chặt và còn headroom → giữ context.
+- **Không nén giữa chừng**: tool call chưa xong, conflict/rebase, approval đang chờ, thay đổi chưa bảo toàn.
+- **Không báo "đã nén" khi chưa có sự kiện hoàn tất** (ACK ≠ xong). Không có cách gọi nén được xác nhận → để runtime tự nén (`PROVIDER_MANAGED`), nói rõ như vậy.
+- **Không dựng số**: không đo được context thì ghi `unknown`.
+- **Sau nén / phiên mới / đổi agent**: đọc checkpoint (`checkpoint brief`) + `PROGRESS.md`, đối chiếu nhánh/SHA/PR với Git trước khi làm tiếp; lệch thì dừng việc phụ thuộc và báo.
+- Compaction **không** tạo commit, push, merge, CI run hay thêm quyền. Không lưu bí mật/transcript vào checkpoint.
 
 ## 7. Lệnh
 | Việc | Lệnh |

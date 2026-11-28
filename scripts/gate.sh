@@ -15,9 +15,9 @@ bad() { echo "✗ $*" >&2; fail=1; }
 BASELINE_MARK="baseline-file: base-ai-coding"
 is_baseline() { [ -f "$1" ] && grep -qxF "# $BASELINE_MARK" "$1"; }  # đúng nguyên dòng, không phải chuỗi con
 BASELINE_SH=(.claude/hooks/*.sh scripts/gate.sh scripts/install.sh git-hooks/*)
-BASELINE_PY=(.claude/hooks/*.py scripts/jobs.py)
+BASELINE_PY=(.claude/hooks/*.py scripts/jobs.py scripts/context.py)
 # Test của Baseline (không chép sang dự án đích; tests/ của dự án đích chạy trong project_checks).
-BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py)
+BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py tests/test_context.py)
 # Fail-closed: mặc định luật CHẶT (mọi agent có maxTurns, mọi file Baseline có dòng đánh dấu). Chỉ dự án đích mới
 # được nới, và chỉ khi có file .baseline-installed do install.sh ghi — xoá dòng đánh dấu không tắt được kiểm.
 BASELINE_SOURCE=1
@@ -48,7 +48,7 @@ shell_checks() {
 config_checks() {
   mark_checks
   step "config: JSON hợp lệ, giới hạn kích thước, frontmatter agent/skill"
-  for f in .claude/settings.json .github/rulesets/*.json; do
+  for f in .claude/settings.json .claude/context-policy.json .github/rulesets/*.json; do
     [ -f "$f" ] || continue
     python3 -c "import json,sys; json.load(open(sys.argv[1], encoding='utf-8'))" "$f" || bad "JSON lỗi: $f"
   done
@@ -77,7 +77,7 @@ PY
 }
 
 test_checks() {
-  step "test: unittest của Baseline (guard, edit-guard, commit-msg, install)"
+  step "test: unittest của Baseline (guard, edit-guard, commit-msg, install, context)"
   local mods=() t
   for t in "${BASELINE_TESTS[@]}"; do is_baseline "$t" && mods+=("$t"); done
   if [ ${#mods[@]} -gt 0 ]; then
