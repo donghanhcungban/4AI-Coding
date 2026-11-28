@@ -58,9 +58,9 @@ lint_checks() {
   if command -v ruff >/dev/null 2>&1; then
     ruff check --output-format concise "${targets[@]}" || bad "ruff đỏ"
   elif [ -n "${CI:-}" ]; then
-    bad "CI thiếu ruff (job lint phải cài ruff==${RUFF_VERSION:-0.16.9})"
+    bad "CI thiếu ruff (job lint phải cài ruff theo RUFF_VERSION trong .github/workflows/ci.yml)"
   else
-    echo "⚠ bỏ qua lint cục bộ: chưa cài ruff (pip install ruff==0.16.9) — CI vẫn chạy"
+    echo "⚠ bỏ qua lint cục bộ: chưa cài ruff (cài đúng RUFF_VERSION trong .github/workflows/ci.yml) — CI vẫn chạy"
   fi
 }
 

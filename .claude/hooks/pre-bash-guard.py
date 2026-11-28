@@ -91,30 +91,44 @@ def strip_text(cmd: str) -> str:
 
 
 # Luật bí mật (2 luật cuối) được so trên bản đã bỏ các token CHỈ NÊU TÊN file, không đọc nó:
-# giá trị của --exclude/--include/--glob (tar, rsync, grep, rg) và PATTERN đầu tiên của grep/rg.
+# giá trị LOẠI TRỪ (--exclude/--exclude-dir; glob `!x` của rg) và PATTERN đầu tiên của grep/rg.
+# Chỉ áp cho lệnh đã biết ngữ nghĩa; --include/--glob dương CHỌN file để đọc nên KHÔNG bỏ.
+# Nghi ngờ thì giữ nguyên văn (chặn nhầm còn hơn lọt).
 _GREP = {"grep", "egrep", "fgrep", "rg"}
-_NAME_OPTS = ("--exclude", "--exclude-dir", "--include", "--glob", "--iglob")
-_GREP_PAT_OPTS = {"-e", "-f", "--regexp", "--file"}  # có thì PATTERN không nằm ở đối số vị trí
-_GREP_ARG_OPTS = {"-A", "-B", "-C", "-m", "-d", "-D", "-g", "-t", "-T", "-j", "-M", "--context", "--max-count",
-                  "--type", "--type-not", "--glob", "--iglob", "--include", "--exclude", "--exclude-dir"}
+_EXCL_CMDS = _GREP | {"tar", "bsdtar", "gtar", "rsync"}
+_EXCL_OPTS = ("--exclude", "--exclude-dir")
+# Có -e/-f (kể cả gộp: -ie, -eKEY, -fFILE) hoặc --regexp/--file (kể cả viết tắt --reg, --fil) → PATTERN không ở vị trí.
+_PAT_GIVEN = re.compile(r"^(-[A-Za-z0-9]*[ef]|--(r|re|reg|rege|regex|regexp|f|fi|fil|file)(=|$))")
+# Tuỳ chọn ngắn CÓ đối số tách rời — riêng từng công cụ (GNU grep: -T là cờ, không nhận đối số).
+_ARG_OPTS = {
+    "grep": {"-A", "-B", "-C", "-D", "-d", "-m", "--context", "--max-count", "--binary-files", "--devices",
+             "--directories", "--label", "--exclude", "--exclude-dir", "--include", "--exclude-from"},
+    "rg": {"-A", "-B", "-C", "-E", "-g", "-j", "-M", "-m", "-r", "-t", "-T", "--context", "--max-count", "--type",
+           "--type-not", "--glob", "--iglob", "--encoding", "--replace", "--threads", "--max-columns"},
+}
 _SEG = re.compile(r"""([;&|\n]+)""")
+_QUOTED_SEP = re.compile(r"""(?:"(?:[^"\\]|\\.)*"|'[^']*')""")
 
 
 def _names_only(seg: str) -> str:
     try:
         toks = shlex.split(seg)
     except ValueError:
-        return seg  # nháy lệch: giữ nguyên văn (chặn nhầm còn hơn lọt)
-    out, i, cmd = [], 0, os.path.basename(toks[0]) if toks else ""
-    if cmd not in _GREP and not any(t.startswith(_NAME_OPTS) for t in toks):
-        return seg  # không có gì để bỏ: giữ nguyên văn
-    pattern_done = cmd not in _GREP or any(t in _GREP_PAT_OPTS or t.startswith(("--regexp=", "--file=")) for t in toks)
+        return seg  # nháy lệch: giữ nguyên văn
+    cmd = os.path.basename(toks[0]) if toks else ""
+    if cmd not in _EXCL_CMDS:
+        return seg
+    kind = "rg" if cmd == "rg" else "grep"
+    out, i = [], 0
+    pattern_done = cmd not in _GREP or any(_PAT_GIVEN.match(t) for t in toks[1:])
     while i < len(toks):
         t = toks[i]
-        if t.startswith(tuple(o + "=" for o in _NAME_OPTS)):
+        if t.startswith(tuple(o + "=" for o in _EXCL_OPTS)) or (
+                cmd == "rg" and re.match(r"^--(i?glob)=!", t)):
             i += 1
             continue
-        if t in _NAME_OPTS or (cmd == "rg" and t in {"-g", "--iglob"}):
+        if (t in _EXCL_OPTS or (cmd == "rg" and t in {"-g", "--glob", "--iglob"})) and i + 1 < len(toks) and (
+                t in _EXCL_OPTS or toks[i + 1].startswith("!")):
             i += 2
             continue
         if not pattern_done and i > 0:
@@ -126,7 +140,7 @@ def _names_only(seg: str) -> str:
                 pattern_done = True
                 i += 1
                 continue
-            if t in _GREP_ARG_OPTS:
+            if t in _ARG_OPTS[kind]:
                 out += toks[i:i + 2]
                 i += 2
                 continue
@@ -141,15 +155,20 @@ def _names_only(seg: str) -> str:
 
 
 def names_only(code: str) -> str:
+    # `\` (thoát ký tự/nối dòng) hoặc dấu tách nằm trong nháy làm phép tách thô sai → giữ nguyên văn.
+    if "\\" in code or any(_SEG.search(q.group(0)) for q in _QUOTED_SEP.finditer(code)):
+        return code
     parts = _SEG.split(code)
     return "".join(p if _SEG.fullmatch(p) else _names_only(p) for p in parts)
 
 
 def check(cmd: str):
     code = strip_text(cmd)
-    secret_code = names_only(code)
+    # Luật bí mật so trên 2 bản: nguyên văn và bản thay chuỗi trong nháy bằng Q (dấu | ; & trong nháy không cắt đoạn).
+    secret_codes = (names_only(code), names_only(_QUOTED_SEP.sub("Q", code)))
     for n, (pattern, reason) in enumerate(RULES):
-        if re.search(pattern, secret_code if n >= len(RULES) - 2 else code):
+        targets = secret_codes if n >= len(RULES) - 2 else (code,)
+        if any(re.search(pattern, t) for t in targets):
             return reason
     return None
 

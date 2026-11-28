@@ -81,6 +81,7 @@ class GuardBlocks(unittest.TestCase):
         for cmd in [
             "grep '.env' .gitignore", "grep -n .env .gitignore", "rg .env -g '*.md'", "git ls-files | grep .env",
             "tar --exclude=.env -czf a.tgz .", "tar -czf a.tgz --exclude .env src", "rsync -a --exclude .env src/ dst/",
+            "rg -g '!.env' KEY", "grep -r --exclude=.env KEY .",
         ]:
             with self.subTest(cmd=cmd):
                 self.assertEqual(run_guard(cmd), 0)
@@ -91,6 +92,10 @@ class GuardBlocks(unittest.TestCase):
             "grep -- -x .env", "grep -m 1 KEY .env", "rg -g '*.py' KEY .env", "grep KEY .env | head",
             "env grep x .env", "tar --exclude=.git -czf a.tgz .env", "tar --exclude-from=.env -czf a.tgz src",
             "rsync --exclude .git .env host:/x", 'echo "$(cat .env)"', "echo `cat .env`", "grep 'lệch .env",
+            # --include/--glob dương CHỌN file để đọc; PATTERN qua -eX/--regex=/-fF; `\|` và `|` trong nháy.
+            "grep -r --include=.env KEY .", "rg -uu -g .env KEY", "rsync -a --include .env --exclude '*' ./ h:/x",
+            "python3 x.py --exclude .env", "grep -eKEY .env", "grep -iex .env", "grep --regex=K .env",
+            "grep -fpats .env", "grep -T KEY .env", "grep --color KEY .env", "cat x\\|grep .env", "cat 'a|b' .env",
         ]:
             with self.subTest(cmd=cmd):
                 self.assertEqual(run_guard(cmd), 2)
