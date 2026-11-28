@@ -44,8 +44,11 @@ else
 - Commit cuối trên nhánh chính: xem \`git log -1\` · Đang chặn: không · Câu hỏi cần người: không
 EOF
 fi
-# git hook: chỉ cài khi dự án là repo git và chưa có hook riêng
-if git -C "$dst" rev-parse --git-dir >/dev/null 2>&1; then
+# git hook: chỉ cài khi dự án là repo git và chưa có hook riêng. Có core.hooksPath (cục bộ hoặc TOÀN CỤC) thì
+# không đụng: thư mục đó có thể dùng chung cho mọi repo của người dùng.
+if hp="$(git -C "$dst" config core.hooksPath 2>/dev/null)"; then
+  echo "bỏ qua hook: core.hooksPath=$hp đã đặt — dùng hook của Baseline: git config core.hooksPath git-hooks"
+elif git -C "$dst" rev-parse --git-dir >/dev/null 2>&1; then
   hd="$(git -C "$dst" rev-parse --git-path hooks)"; case "$hd" in /*) ;; *) hd="$dst/$hd";; esac
   for h in commit-msg pre-push; do
     if [ -e "$hd/$h" ]; then echo "giữ hook   : $h (đã có)"; continue; fi

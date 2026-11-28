@@ -1,4 +1,5 @@
 """Kiểm hook guard và jobs.py. Chạy: python3 -m unittest discover -s tests"""
+import importlib.util
 import json
 import os
 import subprocess
@@ -8,12 +9,19 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUARD = os.path.join(ROOT, ".claude", "hooks", "pre-bash-guard.py")
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
+_spec = importlib.util.spec_from_file_location("pre_bash_guard", GUARD)
+guard = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(guard)
 
 
 def run_guard(cmd):
-    p = subprocess.run([sys.executable, "-I", "-B", GUARD], input=json.dumps({"tool_input": {"command": cmd}}),
-                       capture_output=True, text=True, check=False)
-    return p.returncode
+    """Gọi check() trong tiến trình (nhanh); hành vi tiến trình thật kiểm ở EndToEnd."""
+    return 2 if guard.check(cmd) else 0
+
+
+def run_hook(stdin):
+    p = subprocess.run([sys.executable, "-I", "-B", GUARD], input=stdin, capture_output=True, text=True, check=False)
+    return p.returncode, p.stderr
 
 
 class GuardBlocks(unittest.TestCase):
@@ -104,9 +112,20 @@ class GuardBlocks(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(run_guard(cmd), 2)
 
+
+class EndToEnd(unittest.TestCase):
+    """Chạy hook như Claude Code gọi: stdin JSON → exit 2 + stderr khi chặn, exit 0 khi cho qua/payload lạ."""
+
+    def test_block_and_allow(self):
+        code, err = run_hook(json.dumps({"tool_input": {"command": "git push --force origin x"}}))
+        self.assertEqual(code, 2)
+        self.assertIn("guard:", err)
+        self.assertEqual(run_hook(json.dumps({"tool_input": {"command": "ls"}}))[0], 0)
+
     def test_fail_open_on_bad_payload(self):
-        p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="không phải json", capture_output=True, text=True, check=False)
-        self.assertEqual(p.returncode, 0)
+        for stdin in ["không phải json", "[]", json.dumps({"tool_input": {"command": 1}}), ""]:
+            with self.subTest(stdin=stdin):
+                self.assertEqual(run_hook(stdin)[0], 0)
 
 
 class Jobs(unittest.TestCase):

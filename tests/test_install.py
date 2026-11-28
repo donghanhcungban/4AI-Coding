@@ -1,0 +1,86 @@
+"""Smoke test scripts/install.sh: cài vào dự án trống, cổng của dự án đích phải xanh. Chạy: python3 -m unittest discover -s tests"""
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INSTALL = os.path.join(ROOT, "scripts", "install.sh")
+BASH = shutil.which("bash")
+
+
+def clean_env(**extra):
+    """Cô lập khỏi cấu hình git của máy (core.hooksPath toàn cục, GIT_DIR…) và biến CI."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k != "CI"}
+    env.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", **extra})
+    return env
+
+
+def sh(*args, cwd=None, env=None):
+    return subprocess.run(list(args), cwd=cwd, env=env or clean_env(), capture_output=True, text=True, check=False)
+
+
+class Install(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dst = os.path.join(self.tmp.name, "du-an")
+        os.makedirs(self.dst)
+        self.assertEqual(sh("git", "init", "-q", "-b", "main", self.dst).returncode, 0)
+
+    def test_respects_existing_hooks_path(self):
+        """core.hooksPath (vd. toàn cục, dùng chung mọi repo) → install không chép hook vào đó."""
+        shared = os.path.join(self.tmp.name, "hooks-chung")
+        os.makedirs(shared)
+        cfg = os.path.join(self.tmp.name, "gitconfig")
+        with open(cfg, "w", encoding="utf-8") as f:
+            f.write(f"[core]\n\thooksPath = {shared}\n")
+        p = sh(BASH, INSTALL, self.dst, env=clean_env(GIT_CONFIG_GLOBAL=cfg))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("bỏ qua hook", p.stdout)
+        self.assertEqual(os.listdir(shared), [])
+
+    def test_gate_covers_every_baseline_script(self):
+        """Mọi script Baseline có trong repo phải nằm trong BASELINE_SH/BASELINE_PY của gate.sh."""
+        listed = sh(BASH, "-c", 'eval "$(grep -E "^BASELINE_(SH|PY)=" scripts/gate.sh)"; '
+                    'printf "%s\\n" "${BASELINE_SH[@]}" "${BASELINE_PY[@]}"', cwd=ROOT).stdout.split()
+        tracked = sh("git", "ls-files", ".claude/hooks", "scripts", "git-hooks", cwd=ROOT, env=dict(os.environ)).stdout.split()
+        scripts = [t for t in tracked if t.startswith("git-hooks/") or t.endswith((".sh", ".py"))]
+        self.assertTrue(scripts)
+        self.assertEqual(sorted(set(scripts) - set(listed)), [])
+
+    def test_plan_writes_nothing(self):
+        p = sh(BASH, INSTALL, self.dst, "--plan")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("chép       : AGENTS.md", p.stdout)
+        self.assertEqual(sorted(os.listdir(self.dst)), [".git"])
+
+    def test_install_then_gate_green_and_idempotent(self):
+        p = sh(BASH, INSTALL, self.dst)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        for rel in ["AGENTS.md", "PROGRESS.md", ".claude/settings.json", "scripts/gate.sh", ".github/workflows/ci.yml"]:
+            self.assertTrue(os.path.exists(os.path.join(self.dst, rel)), rel)
+        self.assertTrue(os.access(os.path.join(self.dst, ".git", "hooks", "commit-msg"), os.X_OK))
+        with open(os.path.join(self.dst, "PROGRESS.md"), encoding="utf-8") as f:
+            progress = f.read()
+        self.assertIn("Nhánh: main", progress)
+        # Python riêng của dự án đích trong scripts/ không được làm đỏ lint của Baseline.
+        with open(os.path.join(self.dst, "scripts", "app.py"), "w", encoding="utf-8") as f:
+            f.write("import os\n")
+        with open(os.path.join(self.dst, "scripts", "deploy.sh"), "w", encoding="utf-8") as f:
+            f.write("echo không +x, không phải việc của Baseline\n")
+        g = sh(BASH, "scripts/gate.sh", cwd=self.dst)
+        self.assertEqual(g.returncode, 0, g.stdout + g.stderr)
+        again = sh(BASH, INSTALL, self.dst)
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertNotIn("chép       :", again.stdout)
+        with open(os.path.join(self.dst, "PROGRESS.md"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), progress)
+
+    def test_missing_target(self):
+        self.assertEqual(sh(BASH, INSTALL, os.path.join(self.tmp.name, "khong-co")).returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
