@@ -7,7 +7,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 ### Thêm
 - Nền tảng Baseline: AGENTS/CLAUDE, hook SessionStart/PreToolUse/PreCompact, subagent, skill, mẫu tài liệu, ADR.
 - CI: `quality` (qua `scripts/gate.sh`), `pr-title`, `gitleaks`; Dependabot cho GitHub Actions.
-- `scripts/gate.sh`: một cổng dùng chung cho cục bộ và CI; phần `lint` chạy ruff (CI ghim `RUFF_VERSION`).
+- `scripts/gate.sh`: một cổng dùng chung cho cục bộ và CI; phần `lint` chạy ruff (ghim ở `.github/lint/requirements.txt`, Dependabot pip nâng hằng tuần).
 - Test tự động cho `git-hooks/commit-msg`; smoke test `install.sh` (cài vào dự án trống, cổng đích xanh).
 
 ### Sửa

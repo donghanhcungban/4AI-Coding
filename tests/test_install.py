@@ -41,6 +41,19 @@ class Install(unittest.TestCase):
         self.assertIn("bỏ qua hook", p.stdout)
         self.assertEqual(os.listdir(shared), [])
 
+    def test_install_list_complete_and_exists(self):
+        """Danh sách files của install.sh: mọi mục có thật; đủ mọi script Baseline (trừ chính install.sh)."""
+        out = sh(BASH, "-c", 'eval "$(sed -n "/^files=(/,/)$/p" scripts/install.sh)"; printf "%s\\n" "${files[@]}"',
+                 cwd=ROOT)
+        listed = out.stdout.split()
+        self.assertIn("AGENTS.md", listed, out.stderr)
+        self.assertEqual([f for f in listed if not os.path.exists(os.path.join(ROOT, f))], [])
+        tracked = sh("git", "ls-files", ".claude/hooks", "scripts", "git-hooks", ".github", cwd=ROOT,
+                     env=dict(os.environ)).stdout.split()
+        need = [t for t in tracked if t != "scripts/install.sh"
+                and (t.startswith(("git-hooks/", ".github/workflows/", ".github/lint/")) or t.endswith((".sh", ".py")))]
+        self.assertEqual(sorted(set(need) - set(listed)), [])
+
     def test_gate_covers_every_baseline_script(self):
         """Mọi script Baseline có trong repo phải nằm trong BASELINE_SH/BASELINE_PY của gate.sh."""
         listed = sh(BASH, "-c", 'eval "$(grep -E "^BASELINE_(SH|PY)=" scripts/gate.sh)"; '
