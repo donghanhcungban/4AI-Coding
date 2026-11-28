@@ -8,9 +8,8 @@
 ## Tiếp theo
 1. Khi có PR Dependabot nâng ruff (đã xong #11): luật mặc định đổi theo phiên bản — CI `lint` đỏ thì sửa lỗi mới trong cùng PR, không tắt luật.
 2. Sửa `pre-bash-guard`: thêm ca vào `tests/test_guard.py` cả hai chiều (chặn/cho qua) và cho reviewer tìm đường lách so với bản ở main. Giới hạn đã biết: guard chỉ thấy dòng lệnh — biến `RIPGREP_CONFIG_PATH`/`GREP_OPTIONS` đặt sẵn trong profile shell thì không thấy; `permissions.deny` mới là hàng rào chính.
-3. Nợ nhỏ của UACM-lite (review #15, 🟢): `prune()` không đi vào phần tử list (`intent.decisions[].transcript` còn giữ); mẫu che `token:` che nhầm câu văn ("fix token: expiry"); `brief()` coi SHA chữ hoa là không hợp lệ. Sửa cần test + review lại.
-4. Pilot UACM-lite: dùng `decide` ở chế độ observe-only vài phiên, ghi khuyến nghị so với thực tế trước khi đặt `observe_only: false`.
-5. Thêm script/test Baseline mới: thêm dòng `# baseline-file: base-ai-coding`, khai báo trong `BASELINE_SH`/`BASELINE_PY`/`BASELINE_TESTS` (`scripts/gate.sh`) và danh sách `files` của `install.sh` — `tests/test_install.py` khoá cả hai.
+3. Pilot UACM-lite: dùng `decide` ở chế độ observe-only vài phiên, ghi khuyến nghị so với thực tế trước khi đặt `observe_only: false`.
+4. Thêm script/test Baseline mới: thêm dòng `# baseline-file: base-ai-coding`, khai báo trong `BASELINE_SH`/`BASELINE_PY`/`BASELINE_TESTS` (`scripts/gate.sh`) và danh sách `files` của `install.sh` — `tests/test_install.py` khoá cả hai.
 
 ## Quyết định
 - 2026-11-28 Chỉ lấy phần cơ bản, bỏ engine `xt.py`/guard lớn; guard viết lại gọn, chỉ dùng thư viện chuẩn.

@@ -193,6 +193,29 @@ class State(unittest.TestCase):
         self.assertEqual(cp["context"]["active_tokens"], None)  # *_tokens không bị coi là bí mật
         self.assertNotIn("notes", cp)
 
+    def test_nested_objects_in_lists_rejected(self):  # nợ review #15 (1): prune không đi vào list
+        over = {"intent": {"decisions": [{"transcript": "FULL LOG"}]}}
+        p = self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps(over))
+        self.assertEqual(p.returncode, 2, p.stderr)
+        self.assertIn("phần tử list", p.stderr)
+        self.assertFalse(os.path.exists(os.path.join(self.env["BASELINE_STATE_DIR"], "checkpoint.json")))
+        ok = {"intent": {"decisions": ["chọn JSON", 3, True, None]}, "git": {"merged_prs": [12, 13]}}
+        self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps(ok)).returncode, 0)
+
+    def test_prose_with_secret_words_not_over_redacted(self):  # nợ review #15 (2)
+        keep = ["fix token: expiry", "đổi password: required", "secret = enabled"]
+        leak = ["token: abc123def", "password=correcthorsebattery", "API_KEY=sk9x8y7z"]
+        self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps({"work": {"blockers": keep + leak}}))
+        blockers = json.loads(self.read("checkpoint.json"))["work"]["blockers"]
+        self.assertEqual(blockers[:3], keep)
+        for b, raw in zip(blockers[3:], leak):
+            self.assertIn("[REDACTED]", b, raw)
+            self.assertNotIn(raw.split("=")[-1].split(": ")[-1], b)
+
+    def test_brief_accepts_uppercase_sha(self):  # nợ review #15 (3)
+        self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps({"git": {"last_merge_sha": "ABCDEF1234"}}))
+        self.assertIn("merge cuối abcdef12", self.run_cli("checkpoint", "brief").stdout)
+
     def test_record_reads_stdin_before_lock_and_times_out(self):  # review #4
         env = dict(self.env, BASELINE_STDIN_TIMEOUT="1")
         p = subprocess.Popen([sys.executable, "-I", "-B", SCRIPT, "record", "compact-post", "--stdin"], stdin=subprocess.PIPE,
