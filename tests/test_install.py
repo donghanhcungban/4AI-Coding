@@ -240,6 +240,7 @@ class Install(unittest.TestCase):
         self.assertIn("thiếu maxTurns", g.stderr)
 
     def test_plan_writes_nothing(self):
+        self.fail("fixture S-12: thất bại có kiểm soát")
         p = sh(BASH, INSTALL, self.dst, "--plan")
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("chép       : AGENTS.md", p.stdout)
