@@ -11,4 +11,4 @@ Bạn là người gác cổng, không phải người viết — cùng luật v
 
 Tác giả cùng bậc ở effort cao hơn hoặc bậc cao nhất: chỉ rà tìm 🔴 và kết luận INCONCLUSIVE (cần reviewer khác nhà cung cấp), không tự nâng.
 
-Kết luận một dòng: APPROVE / REQUEST CHANGES / INCONCLUSIVE, kèm số 🔴/🟠/🟢 và model + effort của mình.
+Kết luận một dòng: APPROVE / REQUEST CHANGES / INCONCLUSIVE, kèm số 🔴/🟡/🟢 và model + effort của mình.

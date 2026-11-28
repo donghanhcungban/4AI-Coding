@@ -129,7 +129,7 @@ class Install(unittest.TestCase):
     def test_install_then_gate_green_and_idempotent(self):
         p = sh(BASH, INSTALL, self.dst)
         self.assertEqual(p.returncode, 0, p.stderr)
-        for rel in ["AGENTS.md", "PROGRESS.md", ".baseline-installed", ".claude/settings.json", "scripts/gate.sh", ".github/workflows/ci.yml"]:
+        for rel in ["AGENTS.md", "PROGRESS.md", "DEBT.md", ".baseline-installed", ".claude/settings.json", "scripts/gate.sh", ".github/workflows/ci.yml"]:
             self.assertTrue(os.path.exists(os.path.join(self.dst, rel)), rel)
         self.assertTrue(os.access(os.path.join(self.dst, ".git", "hooks", "commit-msg"), os.X_OK))
         with open(os.path.join(self.dst, "PROGRESS.md"), encoding="utf-8") as f:

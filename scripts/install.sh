@@ -25,6 +25,14 @@ for f in "${files[@]}"; do
   [ "$plan" = "--plan" ] && continue
   mkdir -p "$(dirname "$dst/$f")"; cp -p "$src/$f" "$dst/$f"
 done
+# DEBT.md: sổ nợ review trống cho dự án đích (AGENTS.md §2b)
+if [ -e "$dst/DEBT.md" ]; then echo "giữ nguyên : DEBT.md"
+else
+  echo "tạo mới    : DEBT.md"
+  [ "$plan" = "--plan" ] || printf '%s\n' "# DEBT.md — nợ review" "" \
+    "> 🔴 không ghi nợ — sửa trước merge. Ngưỡng (AGENTS.md §2b): 10 🟡 / 30 🟢 nợ mở cùng mức → sửa toàn bộ mức đó trước việc mới." "" \
+    "## Nợ mở" "" "## Giới hạn đã chấp nhận (không tính nợ)" > "$dst/DEBT.md"
+fi
 # PROGRESS.md: tạo bản trống cho dự án đích (không chép trạng thái của repo nguồn)
 if [ -e "$dst/PROGRESS.md" ]; then echo "giữ nguyên : PROGRESS.md"
 else

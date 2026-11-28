@@ -4,7 +4,7 @@
 > Hàng rào thật là `.claude/settings.json` + hook; file này chỉ là kỷ luật.
 
 ## 1. Đọc theo thứ tự
-1. `PROGRESS.md` — hook SessionStart đã nạp. "Tiếp tục" = nối *Đang làm* / *Bàn giao*, không hỏi lại.
+1. `PROGRESS.md` — hook SessionStart đã nạp; `DEBT.md` — đếm nợ review (§2b). "Tiếp tục" = nối *Đang làm* / *Bàn giao*, không hỏi lại.
 2. Lệnh chuẩn của dự án (build/test/lint) — ghi ở mục **Lệnh** bên dưới, không suy diễn.
 3. `docs/` đúng chủ đề khi cần: `nguyen-tac.md`, `toi-uu-token.md`, `git-merge.md`, `dieu-phoi.md`, `phan-bo-tai-nguyen.md`, `cai-dat.md`, `context-lifecycle.md`; mẫu ở `docs/templates/`.
 
@@ -17,6 +17,13 @@
 - **Bị chặn là kết luận**: hook/permission từ chối → không tìm lệnh khác cho cùng hiệu ứng; ghi vào PROGRESS và hỏi người.
 - **Không bí mật** (key, token, mật khẩu) trong code/log/commit.
 - **Chủ động góp ý**: biết có vấn đề mà im lặng là vi phạm.
+
+## 2b. Nợ review — áp dụng mọi AI coding (người dùng đặt 2026-11-28)
+- Mức: 🔴 đỏ (sai kết quả, lọt bí mật, mất dữ liệu, lách quyền) · 🟡 vàng (sai ở ca biên, hồi quy nhỏ) · 🟢 xanh (nhỏ: test thiếu, tài liệu lệch).
+- **🔴 không được ghi nợ**: phải sửa trước khi merge (kể cả 🔴 có sẵn phát hiện trong lúc làm: sửa trước việc mới).
+- 🟡/🟢 chưa sửa ngay thì **ghi nợ** vào `DEBT.md` (một dòng: mức · `file:dòng` · tái hiện · nguồn · ngày); sửa xong thì xoá dòng.
+- **Ngưỡng**: nợ mở cùng mức đạt **10 🟡 / 30 🟢** → dừng việc mới, sửa **toàn bộ** nợ mức đó (PR riêng) rồi mới làm tiếp.
+- Đếm trước khi nhận task mới và sau mỗi review: `grep -c '^- 🟡' DEBT.md` (tương tự 🟢).
 
 ## 3. Tiết kiệm token, giữ chất lượng (mọi AI coding; chi tiết + bằng chứng: `docs/toi-uu-token.md`)
 Đo bằng chi phí trên **task hoàn thành đúng**. Không cắt test, review rủi ro cao, hay việc đọc file trước khi sửa.
