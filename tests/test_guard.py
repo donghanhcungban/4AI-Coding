@@ -108,6 +108,9 @@ class GuardBlocks(unittest.TestCase):
             "cat >&grep .env", "grep -{i,eKEY} .env", "E=eKEY; grep -$E .env", "grep -$'e'KEY .env",
             "cat ${x:-|grep .env }", "cat <&3 .env",
             "grep <.env KEY", "grep 0<.env KEY", "grep -i <.env KEY", "rg <.env KEY", "grep KEY <.env",
+            # Tuỳ chọn đến từ biến môi trường (file cấu hình rg có --regexp) → PATTERN không ở vị trí.
+            "export RIPGREP_CONFIG_PATH=cfg; rg .env", "RIPGREP_CONFIG_PATH=cfg rg .env",
+            "export GREP_OPTIONS=-eK; grep .env",
         ]:
             with self.subTest(cmd=cmd):
                 self.assertEqual(run_guard(cmd), 2)

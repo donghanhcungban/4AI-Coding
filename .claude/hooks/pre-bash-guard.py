@@ -108,6 +108,8 @@ _ARG_OPTS = {
 }
 _SEG = re.compile(r"""([;&|\n]+)""")
 _NO_NAMES = re.compile(r"""[\\$`{}()<>]""")  # có chuyển hướng/mở rộng → không đoán token
+# Biến môi trường đổi tuỳ chọn của grep/rg từ ngoài dòng lệnh (vd. file cấu hình có --regexp) → không đoán PATTERN.
+_OPT_ENV = re.compile(r"""\b(RIPGREP_CONFIG_PATH|GREP_OPTIONS)\b""")
 _QUOTED_SEP = re.compile(r"""(?:"(?:[^"\\]|\\.)*"|'[^']*')""")
 
 
@@ -158,7 +160,7 @@ def _names_only(seg: str) -> str:
 def names_only(code: str) -> str:
     # `\`, mở rộng của shell ($, {…}, backtick, (…)), mọi chuyển hướng `<`/`>`, hoặc dấu tách nằm trong nháy
     # làm phép tách/đoán token sai → giữ nguyên văn.
-    if _NO_NAMES.search(code) or any(_SEG.search(q.group(0)) for q in _QUOTED_SEP.finditer(code)):
+    if _NO_NAMES.search(code) or _OPT_ENV.search(code) or any(_SEG.search(q.group(0)) for q in _QUOTED_SEP.finditer(code)):
         return code
     parts = _SEG.split(code)
     return "".join(p if _SEG.fullmatch(p) else _names_only(p) for p in parts)
