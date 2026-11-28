@@ -5,7 +5,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 
 ## [Chưa phát hành]
 ### Thêm
-- Luật nợ review (`AGENTS.md` §2b, người dùng đặt): ghi nợ vào `DEBT.md`; đạt 3 🔴 / 10 🟡 / 30 🟢 nợ mở cùng mức thì sửa toàn bộ mức đó trước việc mới. Mức vàng thống nhất là 🟡; `install.sh` tạo `DEBT.md` trống cho dự án đích.
+- Luật nợ review (`AGENTS.md` §2b, người dùng đặt): 🔴 phải sửa trước merge, 🟡/🟢 ghi nợ vào `DEBT.md`; đạt 10 🟡 / 30 🟢 nợ mở cùng mức thì sửa toàn bộ mức đó trước việc mới. Mức vàng thống nhất là 🟡; `install.sh` tạo `DEBT.md` trống cho dự án đích.
 - Nền tảng Baseline: AGENTS/CLAUDE, hook SessionStart/PreToolUse/PreCompact, subagent, skill, mẫu tài liệu, ADR.
 - CI: `quality` (qua `scripts/gate.sh`), `pr-title`, `gitleaks`; Dependabot cho GitHub Actions.
 - `scripts/gate.sh`: một cổng dùng chung cho cục bộ và CI; phần `lint` chạy ruff (ghim ở `.github/lint/requirements.txt`, Dependabot pip nâng hằng tuần).

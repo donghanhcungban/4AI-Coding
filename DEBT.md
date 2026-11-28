@@ -1,6 +1,6 @@
 # DEBT.md — nợ review
 
-> Ngưỡng (AGENTS.md §2b): 3 🔴 / 10 🟡 / 30 🟢 nợ mở cùng mức → sửa toàn bộ mức đó trước việc mới.
+> 🔴 không ghi nợ — sửa trước merge. Ngưỡng (AGENTS.md §2b): 10 🟡 / 30 🟢 nợ mở cùng mức → sửa toàn bộ mức đó trước việc mới.
 > Một dòng mỗi nợ, bắt đầu bằng `- <mức>` để đếm: `grep -c '^- 🟢' DEBT.md`. Sửa xong thì xoá dòng.
 
 ## Nợ mở
