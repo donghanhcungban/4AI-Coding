@@ -4,6 +4,9 @@
 > Một dòng mỗi nợ, bắt đầu đúng bằng `- 🟡` hoặc `- 🟢` để đếm: `grep -c '^- 🟢' DEBT.md`. Sửa xong thì xoá dòng.
 
 ## Nợ mở
+- 🟢 `tests/test_context.py` (test_legacy_invalid_values…) — chưa khoá biên `schema_version = SCHEMA_VERSION + 1` · tái hiện: đổi `sv > SCHEMA_VERSION` thành `sv > SCHEMA_VERSION + 1` ở `scripts/context.py` thì test vẫn xanh (test dùng 99) · nguồn: review #22 vòng 2 · 2026-11-28
+- 🟢 `docs/context-lifecycle.md:78`, `CHANGELOG.md:18` — câu gộp làm vế "schema mới hơn thì dừng (exit 2)" đọc như "không chặn ghi"/"về giá trị mẫu" · tái hiện: đọc câu · nguồn: review #22 vòng 2 · 2026-11-28
+- 🟢 `AGENTS.md:44` — `reviewDecision` có thể rỗng khi ruleset không bắt duyệt (`required_approving_review_count: 0`) nên không bắt được REQUEST CHANGES; nên kiểm review mới nhất của từng người (`reviews`) · tái hiện: chưa kiểm được trên GitHub (nghi ngờ) · nguồn: review #22 vòng 2 · 2026-11-28
 
 ## Giới hạn đã chấp nhận (không tính nợ)
 - `scripts/context.py` — `password: supersecret` (khoảng trắng, chữ thường < 16) lọt: chặt hơn thì che câu văn ("fix token: expiry").
