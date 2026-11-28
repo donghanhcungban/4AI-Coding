@@ -27,6 +27,10 @@ cd 4AI-Coding
 | Git, merge | [docs/git-merge.md](docs/git-merge.md) |
 | Điều phối subagent | [docs/dieu-phoi.md](docs/dieu-phoi.md) |
 | Phân bổ tài nguyên | [docs/phan-bo-tai-nguyen.md](docs/phan-bo-tai-nguyen.md) |
+| 12 nguyên tắc bất biến | [docs/nguyen-tac.md](docs/nguyen-tac.md) |
+| Mẫu PLAN/SPEC/POST-MORTEM/RUNBOOK/ADR | [docs/templates/](docs/templates/) |
+
+Gồm 8 agent (`explore`, `researcher`, `executor-mech`, `executor`, `executor-deep`, `reviewer`, `reviewer-alt`, `acceptance-author`), 10 skill (`/handover` `/review` `/gate` `/debug` `/tdd` `/research` `/adr` `/incident` `/upgrade` `/migrate-db`), hook chặn lệnh nguy hiểm + chặn nới cấu hình/ghi bí mật, CI (`quality`, `pr-title`, `gitleaks`).
 
 ## Đóng góp / Contributing
 

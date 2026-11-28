@@ -3,7 +3,7 @@
 > Cập nhật: 2026-11-28 · Nhánh: main
 
 ## Đang làm
-- Thiết lập nền tảng cơ bản (cài đặt, tối ưu token, git/merge, điều phối) lấy từ X-Templates.
+- Baseline: thêm skill (incident, upgrade, migrate-db…), mẫu tài liệu, hook sửa-file, gitleaks; chờ merge PR.
 
 ## Tiếp theo
 1. Điền mục **Lệnh** trong `AGENTS.md`; chốt tên bộ nền tảng (đã chốt: Baseline, tiền tố BASELINE_).

@@ -1,0 +1,62 @@
+"""Kiểm pre-edit-guard.py. Chạy: python3 -m unittest discover -s tests"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GUARD = os.path.join(ROOT, ".claude", "hooks", "pre-edit-guard.py")
+
+
+def run(root, path, **ti):
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=root)
+    p = subprocess.run([sys.executable, "-I", "-B", GUARD], input=json.dumps({"tool_input": {"file_path": path, **ti}}),
+                       capture_output=True, text=True, env=env)
+    out = p.stdout.strip()
+    return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out else None
+
+
+class EditGuard(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, rel, text="x\n"):
+        p = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "w").write(text)
+        return p
+
+    def test_deny_secrets(self):
+        for rel in [".env", ".env.local", "a/b/server.pem", "secrets/x.txt", "id_rsa", ".npmrc"]:
+            with self.subTest(rel=rel):
+                self.assertEqual(run(self.root, os.path.join(self.root, rel), content="K=1"), "deny")
+
+    def test_ask_gate_config(self):
+        for rel in [".github/workflows/ci.yml", ".claude/settings.json", "ruff.toml", ".github/rulesets/main.json"]:
+            with self.subTest(rel=rel):
+                self.assertEqual(run(self.root, os.path.join(self.root, rel), content="x"), "ask")
+
+    def test_ask_existing_migration_only(self):
+        mig = self.write("db/migrations/001.sql")
+        self.assertEqual(run(self.root, mig, content="y"), "ask")
+        self.assertIsNone(run(self.root, os.path.join(self.root, "db/migrations/002.sql"), content="y"))
+
+    def test_ask_weakened_test(self):
+        t = self.write("tests/test_a.py", "def test_a():\n    assert 1 == 1\n")
+        self.assertEqual(run(self.root, t, old_string="def test_a():", new_string="@pytest.mark.skip\ndef test_a():"), "ask")
+        self.assertEqual(run(self.root, t, old_string="    assert 1 == 1", new_string="    pass"), "ask")
+
+    def test_allow_normal_and_bad_payload(self):
+        self.assertIsNone(run(self.root, os.path.join(self.root, "src/app.py"), content="print(1)"))
+        p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="xx", capture_output=True, text=True)
+        self.assertEqual((p.returncode, p.stdout), (0, ""))
+
+
+if __name__ == "__main__":
+    unittest.main()

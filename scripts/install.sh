@@ -6,10 +6,14 @@ dst="${1:?dùng: install.sh <thư-mục-dự-án> [--plan]}"; plan="${2:-}"
 [ -d "$dst" ] || { echo "không có thư mục $dst" >&2; exit 2; }
 dst="$(cd "$dst" && pwd)"
 files=(AGENTS.md CLAUDE.md PROGRESS.md
-  .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/pre-bash-guard.py
+  .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-compact.sh
   .claude/agents/explore.md .claude/agents/executor.md .claude/agents/reviewer.md
+  .claude/agents/researcher.md .claude/agents/executor-mech.md .claude/agents/executor-deep.md .claude/agents/reviewer-alt.md .claude/agents/acceptance-author.md
   .claude/skills/handover/SKILL.md .claude/skills/review/SKILL.md
-  scripts/jobs.py .github/rulesets/main.json .github/PULL_REQUEST_TEMPLATE.md)
+  .claude/skills/debug/SKILL.md .claude/skills/tdd/SKILL.md .claude/skills/research/SKILL.md .claude/skills/adr/SKILL.md
+  .claude/skills/gate/SKILL.md .claude/skills/incident/SKILL.md .claude/skills/upgrade/SKILL.md .claude/skills/migrate-db/SKILL.md
+  scripts/jobs.py .github/rulesets/main.json .github/PULL_REQUEST_TEMPLATE.md .github/workflows/ci.yml .github/workflows/pr-title.yml .github/workflows/secret-scan.yml
+  docs/nguyen-tac.md docs/templates/PLAN.md docs/templates/SPEC.md docs/templates/POST-MORTEM.md docs/templates/RUNBOOK.md docs/adr/0000-mau.md)
 for f in "${files[@]}"; do
   if [ -e "$dst/$f" ]; then echo "giữ nguyên : $f"; continue; fi
   echo "chép       : $f"
