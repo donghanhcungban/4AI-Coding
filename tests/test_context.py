@@ -227,11 +227,23 @@ class State(unittest.TestCase):
         for w in ("CorrectHorse", "supersecret", "hunter", "p@ssw0", "abcd"):
             self.assertNotIn(w, raw)
 
+    def test_prose_and_paths_not_over_redacted_prefixed_and_quoted_redacted(self):  # review #17 🟡1 🟡2 🟢3
+        keep = ["đổi password: Required", "token: Expiration", "secret: Kubernetes", "token: expired?",
+                "secret: docs/cai-dat.md", "token: https://github.com/x"]
+        leak = {"DB_PASSWORD=CorrectHorse": "CorrectHorse", "access_token=hunter2x": "hunter2x",
+                'password="correct horse battery"': "horse battery", 'password="abc,def"': "abc,def",
+                "GITHUB_TOKEN: aBcdefgh9": "aBcdefgh9"}
+        self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps({"work": {"blockers": keep + list(leak)}}))
+        got = json.loads(self.read("checkpoint.json"))["work"]["blockers"]
+        self.assertEqual(got[:len(keep)], keep)
+        for out, secret in zip(got[len(keep):], leak.values()):
+            self.assertNotIn(secret, out)
+
     def test_loose_form_redaction_boundaries(self):  # review 5bc1baf 🟢3: khoá biên ngưỡng dạng có khoảng trắng
         cases = {"token: abc12": False, "token: abc123": True,  # có số: 5 / 6 ký tự
                  "token: abcdefghijklmno": False, "token: abcdefghijklmnop": True,  # thường: 15 / 16 ký tự
-                 "token: Abcdefg": False, "token: Abcdefgh": True,  # pha hoa/thường: 7 / 8
-                 "token: ab!cd": False, "token: ab!cde": True}  # ký hiệu: 5 / 6
+                 "token: aBcdefg": False, "token: aBcdefgh": True,  # hoa ở giữa + thường: 7 / 8
+                 "token: ab#cd": False, "token: ab#cde": True}  # ký hiệu: 5 / 6
         self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps({"work": {"blockers": list(cases)}}))
         got = json.loads(self.read("checkpoint.json"))["work"]["blockers"]
         for (src, masked), out in zip(cases.items(), got):
