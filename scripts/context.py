@@ -323,15 +323,12 @@ def validate_checkpoint(cp):
                     errs.append(f"{path}.{k}: thiếu")
                 else:
                     walk(t, val[k], f"{path}.{k}")
-        elif isinstance(tpl, list):
-            if not isinstance(val, list):
-                errs.append(f"{path}: cần list")
-        elif isinstance(tpl, str):
-            if not isinstance(val, str):
-                errs.append(f"{path}: cần chuỗi")
-        elif isinstance(tpl, int):
-            if isinstance(val, bool) or not isinstance(val, int):
-                errs.append(f"{path}: cần số nguyên")
+        elif isinstance(tpl, list) and not isinstance(val, list):
+            errs.append(f"{path}: cần list")
+        elif isinstance(tpl, str) and not isinstance(val, str):
+            errs.append(f"{path}: cần chuỗi")
+        elif isinstance(tpl, int) and not isinstance(tpl, bool) and (isinstance(val, bool) or not isinstance(val, int)):
+            errs.append(f"{path}: cần số nguyên")
         # None trong mẫu = null hoặc chuỗi/bool tuỳ trường: kiểm riêng bên dưới
 
     if not isinstance(cp, dict):
