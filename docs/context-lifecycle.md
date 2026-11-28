@@ -31,8 +31,8 @@ Không có lệnh nén được xác nhận (đa số phiên cloud managed) → 
 | U | Hành động |
 |---|---|
 | < 0.30 | Giữ; checkpoint tại mốc |
-| 0.30–0.50 | Nén chỉ khi tại mốc và việc kế tiếp độc lập |
-| 0.50–0.65 | Nén tại merge/cuối nhóm PR/milestone nếu việc kế tiếp độc lập |
+| 0.30–0.50 | Nén chỉ khi tại mốc (merge, cuối nhóm PR, milestone, task xong) và việc kế tiếp độc lập |
+| 0.50–0.65 | Nén tại mốc nếu việc kế tiếp độc lập; cuối nhóm PR/milestone thì nén cả khi việc kế tiếp phụ thuộc nhưng hết headroom |
 | 0.65–0.80 | Nén tại điểm an toàn này (trừ khi phụ thuộc chặt mà vẫn đủ headroom) |
 | ≥ 0.80 (U hoặc U_next) | Áp lực cao: bỏ qua cooldown, vẫn giữ điều kiện an toàn |
 | không đo được | `unknown`; chỉ nén ở cuối nhóm/milestone khi việc kế tiếp độc lập |
@@ -64,7 +64,14 @@ python3 scripts/context.py record merge --repo owner/repo --pr 12 --sha abc1234
 python3 scripts/context.py checkpoint brief
 ```
 
-Mã thoát: 0 ok · 2 đầu vào sai · 3 xung đột revision (`--expect-revision`). Lệnh không đọc stdin trừ `decide` hoặc khi có `--input -`/`--stdin`.
+Mã thoát: 0 ok · 2 đầu vào sai · 3 xung đột revision (`--expect-revision`). Lệnh không đọc stdin trừ `decide` hoặc khi có `--input -`/`--stdin`;
+stdin có hạn giờ (`BASELINE_STDIN_TIMEOUT`, mặc định 5 s), khoá kho trạng thái chờ tối đa 10 s.
+
+Đầu vào được kiểm chặt (fail-closed): cờ (`merge_confirmed`, `at_safe_point`, `next_task_dependent`…) phải là `true`/`false` thật — chuỗi
+`"false"` bị từ chối (exit 2); số không hữu hạn (NaN/Infinity) coi như không đo được. Checkpoint chỉ giữ khoá trong schema (khoá lạ bị bỏ),
+khoá mang tên bí mật (`*_key`, `token`, `password`…) bị che cả giá trị, cùng mẫu token phổ biến (GitHub, GitLab, AWS, Google, Stripe, npm,
+Slack, JWT, `user:pass@` trong URL). Che bí mật là lưới an toàn, không phải giấy phép đưa bí mật vào checkpoint.
+Gộp: object gộp theo khoá; **list bị thay nguyên** (gửi `merged_prs` thì gửi đủ danh sách).
 
 ## 5. Triển khai theo pha
 1. **Observe-only (hiện tại)**: `decide` chỉ khuyến nghị, `enforce` luôn `false`; agent vẫn checkpoint theo §6b.

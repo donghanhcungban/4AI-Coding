@@ -18,9 +18,11 @@ import argparse
 import contextlib
 import copy
 import json
+import math
 import os
 import re
 import secrets
+import select
 import subprocess
 import sys
 import time
@@ -39,6 +41,7 @@ BOUNDARY_EVENTS = ("pr_merged", "batch_merged", "milestone_completed")
 GROUP_END_EVENTS = ("batch_merged", "milestone_completed")
 HOOK_KEYS = ("session_id", "hook_event_name", "trigger", "source")  # danh sách trắng: không lưu summary/transcript
 EVENT_LOG_MAX = 1 << 20
+LOCK_TIMEOUT = 10
 
 DEFAULT_POLICY = {
     "version": 1,
@@ -53,9 +56,14 @@ DEFAULT_POLICY = {
 SECRET_PATTERNS = [re.compile(p) for p in (
     r"gh[pousr]_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"sk-[A-Za-z0-9_\-]{20,}", r"AKIA[0-9A-Z]{16}",
     r"xox[abprs]-[A-Za-z0-9\-]{10,}", r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    r"glpat-[A-Za-z0-9_\-]{20,}", r"AIza[0-9A-Za-z_\-]{30,}", r"[rs]k_(?:live|test)_[A-Za-z0-9]{16,}", r"npm_[A-Za-z0-9]{30,}",
+    r"eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}",  # JWT
+    r"(?<=://)[^/\s:@]+:[^/\s@]+(?=@)",  # user:pass trong URL
     r"(?i)\bbearer\s+[A-Za-z0-9._\-]{16,}",
-    r"(?i)\b(?:api[_-]?key|token|secret|password|passwd)\s*[=:]\s*\S{6,}",
+    r"(?i)\b(?:api[_-]?key|access[_-]?key|token|secret|password|passwd)[\"']?\s*[=:]\s*[\"']?[^\s\"',}]{6,}",
 )]
+# Khoá mang tên bí mật: che cả giá trị (không khớp *_tokens như active_tokens).
+SECRET_KEY = re.compile(r"(?i)(?:^|[_-])(?:api[_-]?key|access[_-]?key|private[_-]?key|token|secret|password|passwd|credentials?)$")
 
 
 def redact(obj):
@@ -67,7 +75,8 @@ def redact(obj):
     if isinstance(obj, list):
         return [redact(x) for x in obj]
     if isinstance(obj, dict):
-        return {redact(k) if isinstance(k, str) else k: redact(v) for k, v in obj.items()}
+        return {k: "[REDACTED]" if isinstance(k, str) and SECRET_KEY.search(k) and v not in (None, "") else redact(v)
+                for k, v in obj.items()}
     return obj
 
 
@@ -90,9 +99,17 @@ def load_policy(path=POLICY_FILE):
     if not isinstance(user, dict):
         raise TypeError("policy phải là object JSON")
     pol = deep_merge(pol, user)
+    for sec in ("thresholds", "checkpoint", "ci"):
+        if not isinstance(pol[sec], dict):
+            raise TypeError(f"policy.{sec} phải là object")
+    for name, v in (("observe_only", pol["observe_only"]), ("authorized_rotation", pol["authorized_rotation"]),
+                    ("checkpoint.after_every_confirmed_merge", pol["checkpoint"]["after_every_confirmed_merge"]),
+                    ("ci.trigger_on_compaction", pol["ci"]["trigger_on_compaction"])):
+        if not isinstance(v, bool):
+            raise TypeError(f"policy.{name} phải là true/false (không phải chuỗi)")
     th = pol["thresholds"]
     for k, v in th.items():
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0:
+        if _num(v) is None or v < 0:
             raise ValueError(f"thresholds.{k} phải là số >= 0")
     if not th["evaluate"] <= th["milestone_candidate"] <= th["proactive"] <= th["urgent"] <= 1:
         raise ValueError("ngưỡng phải tăng dần: evaluate <= milestone_candidate <= proactive <= urgent <= 1")
@@ -102,7 +119,21 @@ def load_policy(path=POLICY_FILE):
 # ── quyết định ──────────────────────────────────────────────────────────────
 
 def _num(v):
-    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    """Số hữu hạn hoặc None (bool, NaN, Infinity, chuỗi -> None)."""
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+
+
+FLAGS = ("merge_confirmed", "session_finished", "compaction_in_progress", "native_compaction_just_completed",
+         "at_safe_point", "needs_permission_boundary", "next_task_dependent")
+
+
+def _check_state(state):
+    """Cờ phải là bool thật: chuỗi "false" không được coi là đúng (fail-closed: báo lỗi, không đoán)."""
+    for k in FLAGS:
+        if k in state and not isinstance(state[k], bool):
+            raise TypeError(f"{k} phải là true/false, nhận {type(state[k]).__name__}")
+    if not isinstance(state.get("event", ""), str):
+        raise TypeError("event phải là chuỗi")
 
 
 def pressure(state):
@@ -119,7 +150,7 @@ def estimate_costs(cost):
     ctx, post = _num(cost.get("ctx")), _num(cost.get("post"))
     if ctx is None or post is None:
         return None
-    n = max(int(_num(cost.get("turns")) or 1), 1)
+    n = min(max(int(_num(cost.get("turns")) or 1), 1), 100000)
     f = min(max(_num(cost.get("cached_fraction")) or 0.0, 0.0), 1.0)
     r = _num(cost.get("cache_ratio"))
     r = 0.1 if r is None else r
@@ -129,9 +160,10 @@ def estimate_costs(cost):
 
 
 def decide(state, policy):
+    _check_state(state)
     th = policy["thresholds"]
     ev = state.get("event", "")
-    confirmed = bool(state.get("merge_confirmed"))
+    confirmed = state.get("merge_confirmed") is True
     reasons = []
     u, u_next = pressure(state)
     conf = "exact" if state.get("confidence") == "exact" else ("estimated" if u is not None else "unknown")
@@ -140,21 +172,21 @@ def decide(state, policy):
         reasons.append("merge chưa được xác minh (repo/PR/SHA): không checkpoint, không nén")
         return _out("KEEP", reasons, False, u, u_next, conf, policy)
     ckpt = (mergeish and policy["checkpoint"]["after_every_confirmed_merge"]) or ev == "milestone_completed"
-    if state.get("session_finished"):
+    if state.get("session_finished") is True:
         return _out("ARCHIVE", ["phiên đã xong: checkpoint cuối, không nén vô ích"], True, u, u_next, conf, policy)
-    if state.get("compaction_in_progress"):
+    if state.get("compaction_in_progress") is True:
         return _out("WAIT", ["đang có một thao tác nén: chờ kết quả, không gửi trùng"], ckpt, u, u_next, conf, policy)
-    if state.get("native_compaction_just_completed"):
+    if state.get("native_compaction_just_completed") is True:
         return _out("KEEP", ["runtime vừa tự nén: xác minh checkpoint, đo lại usage, không nén trùng"], True, u, u_next, conf, policy)
-    if not state.get("at_safe_point", False):
+    if state.get("at_safe_point") is not True:
         return _out("DEFER", ["chưa ở điểm an toàn (tool call/conflict/approval/thay đổi chưa bảo toàn): đánh giá lại sau"],
                     ckpt, u, u_next, conf, policy)
-    if state.get("needs_permission_boundary"):
+    if state.get("needs_permission_boundary") is True:
         if policy["authorized_rotation"] and _cap(state, "rotate") == "supported":
             return _out("ROTATE_SESSION", ["đổi repo/quyền: phiên mới với context tối thiểu"], True, u, u_next, conf, policy)
         return _out("HANDOFF_REQUIRED", ["đổi repo/quyền nhưng chưa được cấp quyền/khả năng xoay phiên: xuất handoff"],
                     True, u, u_next, conf, policy)
-    independent = not state.get("next_task_dependent", False)
+    independent = state.get("next_task_dependent") is not True
     peak = None if u is None else max(u, u_next)
     if peak is not None and peak >= th["urgent"]:
         reasons.append(f"áp lực cao (U={u:.2f}, U_next={u_next:.2f} >= {th['urgent']}): bỏ qua cooldown, giữ điều kiện an toàn")
@@ -235,7 +267,15 @@ def locked():
             f.write("# Trạng thái UACM-lite: không commit\n*\n")
     with open(os.path.join(d, ".lock"), "a+") as lf:
         if fcntl:
-            fcntl.flock(lf, fcntl.LOCK_EX)
+            deadline = time.monotonic() + LOCK_TIMEOUT
+            while True:
+                try:
+                    fcntl.flock(lf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() > deadline:
+                        raise OSError(f"kho trạng thái đang bị khoá quá {LOCK_TIMEOUT} s") from None
+                    time.sleep(0.05)
         try:
             yield d
         finally:
@@ -288,7 +328,7 @@ def auto_fields(policy):
     status = git("status", "--porcelain")
     return {
         "project_id": os.path.basename(ROOT), "repo": detect_repo(), "policy_version": str(policy["version"]),
-        "git": {"base_branch": os.environ.get("BASELINE_MAIN_BRANCH") or "main", "head_sha": head,
+        "git": {"base_branch": os.environ.get("BASELINE_MAIN_BRANCH") or None, "head_sha": head,
                 "worktree_dirty": bool(status) if status is not None else None},
     }
 
@@ -392,7 +432,7 @@ def write_checkpoint(over, trigger, expect_revision, policy):
         cp["state_revision"] = prev_rev + 1
         cp["created_at"] = now()
         cp["checkpoint_id"] = f"cp-{time.strftime('%Y%m%d%H%M%S', time.gmtime())}-{secrets.token_hex(3)}"
-        cp = redact(cp)
+        cp = redact(prune(cp, blank_checkpoint()))
         errs = validate_checkpoint(cp)
         if errs:
             raise ValueError("checkpoint không hợp lệ: " + "; ".join(errs))
@@ -400,6 +440,13 @@ def write_checkpoint(over, trigger, expect_revision, policy):
         append_event(d, "checkpoint", {"checkpoint_id": cp["checkpoint_id"], "revision": cp["state_revision"], "trigger": cp["trigger"],
                                        "head_sha": cp["git"]["head_sha"]})
         return cp
+
+
+def prune(val, tpl):
+    """Chỉ giữ khoá có trong schema (danh sách trắng): khoá lạ như transcript/notes bị bỏ."""
+    if isinstance(tpl, dict) and isinstance(val, dict):
+        return {k: prune(val[k], t) for k, t in tpl.items() if k in val}
+    return val
 
 
 class RevisionConflict(Exception):
@@ -432,6 +479,31 @@ def brief(cp):
 
 # ── CLI ────────────────────────────────────────────────────────────────────
 
+def _read_stdin(limit=1 << 20):
+    """Đọc stdin tới EOF, có hạn giờ (BASELINE_STDIN_TIMEOUT, mặc định 5 s): pipe để mở không làm treo hook."""
+    if fcntl is None:  # Windows: select không dùng được với pipe
+        return sys.stdin.read(limit)
+    try:
+        timeout = float(os.environ.get("BASELINE_STDIN_TIMEOUT", "5"))
+    except ValueError:
+        timeout = 5.0
+    fd, chunks, size = sys.stdin.fileno(), [], 0
+    end = time.monotonic() + timeout
+    while size < limit:
+        left = end - time.monotonic()
+        if left <= 0:
+            raise ValueError(f"stdin chưa đóng sau {timeout:g} s")
+        ready, _, _ = select.select([fd], [], [], left)
+        if not ready:
+            continue
+        b = os.read(fd, 65536)
+        if not b:
+            break
+        chunks.append(b)
+        size += len(b)
+    return b"".join(chunks).decode("utf-8", "replace")
+
+
 def read_json_input(src, required):
     """src: None (không đọc), '-' (stdin) hoặc đường dẫn file."""
     if src is None:
@@ -439,7 +511,7 @@ def read_json_input(src, required):
     if src == "-":
         if sys.stdin is None or sys.stdin.isatty():
             raise ValueError("cần JSON qua stdin")
-        raw = sys.stdin.read(1 << 20)
+        raw = _read_stdin()
     else:
         with open(src, encoding="utf-8") as f:
             raw = f.read(1 << 20)
@@ -513,6 +585,7 @@ def cmd_checkpoint(a, policy):
 
 
 def cmd_record(a, policy):
+    payload = read_json_input("-" if a.stdin else None, False) if a.kind != "merge" else {}  # đọc TRƯỚC khi khoá
     with locked() as d:
         if a.kind == "merge":
             if not (a.repo and a.pr and a.sha):
@@ -524,7 +597,6 @@ def cmd_record(a, policy):
             append_event(d, "merge", {"key": key, "repo": a.repo, "pr": a.pr, "sha": a.sha})
             print(f"đã ghi: {key}")
             return 0
-        payload = read_json_input("-" if a.stdin else None, False)
         append_event(d, a.kind, {k: payload[k] for k in HOOK_KEYS if isinstance(payload.get(k), (str, int))})
     return 0
 

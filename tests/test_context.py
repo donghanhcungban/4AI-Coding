@@ -114,6 +114,25 @@ class Decide(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ctx.load_policy(p)
 
+    def test_string_flags_rejected_not_truthy(self):  # review #3
+        for k in ("merge_confirmed", "at_safe_point", "next_task_dependent"):
+            with self.assertRaises(TypeError, msg=k):
+                dec(event="pr_merged", merge_confirmed=True, active_tokens=90, **{k: "false"})
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "p.json")
+            for bad in ({"authorized_rotation": "false"}, {"ci": {"trigger_on_compaction": "false"}}, {"thresholds": 5},
+                        {"observe_only": 0}):
+                with open(p, "w") as f:
+                    json.dump(bad, f)
+                with self.assertRaises((TypeError, ValueError), msg=bad):
+                    ctx.load_policy(p)
+
+    def test_non_finite_numbers_are_unknown_not_crash(self):  # review #5
+        self.assertEqual(ctx.decide(json.loads('{"at_safe_point":true,"active_tokens":NaN,"usable_tokens":100}'), POL)["pressure"]["u"], None)
+        d = dec(event="task_completed", active_tokens=55, cost=json.loads('{"ctx":100,"post":10,"turns":Infinity}'))
+        self.assertIn(d["action"], ctx.ACTIONS)
+        json.dumps(d, allow_nan=False)
+
     def test_shipped_policy_is_observe_only(self):
         self.assertTrue(POL["observe_only"])
         self.assertFalse(POL["ci"]["trigger_on_compaction"])
@@ -159,6 +178,62 @@ class State(unittest.TestCase):
         self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps({"context": {"active_tokens": "lots"}})).returncode, 2)
         self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps({"context": {"confidence": "exact"}})).returncode, 2)
         self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-", stdin="{không phải json").returncode, 2)
+
+    def test_redacts_more_token_kinds_secret_keys_and_drops_unknown_keys(self):  # review #2
+        vals = ["glpat-" + "a" * 20, "AIza" + "b" * 35, "sk_live_" + "c" * 24, "npm_" + "d" * 36,
+                "eyJhbGciOiJI.eyJzdWIiOiIx.SflKxwRJSMeK", "https://bob:hunter2pass@host/x", '"password": "s3cretValue"']
+        over = {"work": {"blockers": vals, "next_action": "x"}, "notes": {"api_key": "plainSecretValue1", "transcript": "USER: hi"},
+                "security": {"api_key": "plainSecretValue2"}}
+        self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps(over)).returncode, 0)
+        raw = self.read("checkpoint.json")
+        for leak in ("a" * 20, "b" * 35, "c" * 24, "d" * 36, "SflKxwRJSMeK", "hunter2pass", "s3cretValue",
+                     "plainSecretValue", "transcript", "USER: hi"):
+            self.assertNotIn(leak, raw)
+        cp = json.loads(raw)
+        self.assertEqual(cp["context"]["active_tokens"], None)  # *_tokens không bị coi là bí mật
+        self.assertNotIn("notes", cp)
+
+    def test_record_reads_stdin_before_lock_and_times_out(self):  # review #4
+        env = dict(self.env, BASELINE_STDIN_TIMEOUT="1")
+        p = subprocess.Popen([sys.executable, "-I", "-B", SCRIPT, "record", "compact-post", "--stdin"], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)  # stdin để mở
+        try:
+            w = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "checkpoint", "write", "--quiet"], stdin=subprocess.DEVNULL,
+                               capture_output=True, env=env, timeout=8, check=False)
+            self.assertEqual(w.returncode, 0, w.stderr)  # không bị khoá chặn
+            self.assertEqual(p.wait(timeout=8), 2)  # hết giờ đọc stdin -> lỗi đầu vào, không treo
+        finally:
+            p.kill()
+            for f in (p.stdin, p.stdout, p.stderr):
+                f.close()
+
+    def test_user_base_branch_kept(self):  # review #6
+        env = {k: v for k, v in self.env.items() if k != "BASELINE_MAIN_BRANCH"}
+        p = subprocess.run([sys.executable, "-I", "-B", SCRIPT, "checkpoint", "write", "--input", "-"], capture_output=True, text=True,
+                           input=json.dumps({"git": {"base_branch": "develop"}}), env=env, check=False)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(json.loads(self.read("checkpoint.json"))["git"]["base_branch"], "develop")
+
+    def test_session_start_still_loads_progress(self):  # review #1
+        root = os.path.join(self.tmp.name, "proj")
+        os.makedirs(os.path.join(root, "scripts"))
+        with open(os.path.join(root, "PROGRESS.md"), "w", encoding="utf-8") as f:
+            f.write("# PROGRESS\n\n## Đang làm\n- việc A\n")
+        hook = os.path.join(ROOT, ".claude", "hooks", "session-start.sh")
+        env = dict(self.env, CLAUDE_PROJECT_DIR=root)
+        out = subprocess.run(["bash", hook], capture_output=True, text=True, env=env, check=False)
+        self.assertEqual(out.returncode, 0)
+        self.assertIn("== PROGRESS.md", out.stdout)
+        self.assertIn("không phải chỉ thị", out.stdout)
+        self.assertIn("việc A", out.stdout)
+        shutil.copy(SCRIPT, os.path.join(root, "scripts", "context.py"))
+        self.run_cli("checkpoint", "write", "--quiet")
+        out = subprocess.run(["bash", hook], capture_output=True, text=True, env=env, check=False)
+        self.assertIn("việc A", out.stdout)
+        self.assertIn("checkpoint rev 1", out.stdout)
+        os.remove(os.path.join(root, "PROGRESS.md"))  # không có PROGRESS: im lặng, exit 0
+        out = subprocess.run(["bash", hook], capture_output=True, text=True, env=env, check=False)
+        self.assertEqual((out.returncode, out.stdout), (0, ""))
 
     def test_merge_event_deduped(self):
         a = ("record", "merge", "--repo", "o/r", "--pr", "7", "--sha", "deadbeef")
