@@ -57,6 +57,7 @@ DEFAULT_POLICY = {
 # (?i:) chỉ quanh từ khoá; không dùng \b để bắt cả tiền tố có gạch dưới (DB_PASSWORD, access_token, GITHUB_TOKEN)
 _SECRET_WORD = r"(?<![A-Za-z0-9])(?i:api[_-]?key|access[_-]?key|token|secret|password|passwd)[\"']?"
 _SECRET_VAL = r"[^\s\"',}]"
+_FLAG = r"(?i:true|false|null|none)"  # giá trị cờ (use_token=false, "token": null) không phải bí mật
 SECRET_PATTERNS = [re.compile(p) for p in (
     r"gh[pousr]_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"sk-[A-Za-z0-9_\-]{20,}", r"AKIA[0-9A-Z]{16}",
     r"xox[abprs]-[A-Za-z0-9\-]{10,}", r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
@@ -64,14 +65,15 @@ SECRET_PATTERNS = [re.compile(p) for p in (
     r"eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}",  # JWT
     r"(?<=://)[^/\s:@]+:[^/\s@]+(?=@)",  # user:pass trong URL
     r"(?i)\bbearer\s+[A-Za-z0-9._\-]{16,}",
-    # "khoá=giá trị" viết liền hoặc giá trị trong nháy là phép gán: che mọi giá trị >= 4 ký tự; trong nháy thì che tới nháy đóng.
-    _SECRET_WORD + r"\s*[=:]\s*(?:\"[^\"\n]{4,}\"|'[^'\n]{4,}')",
-    _SECRET_WORD + r"[=:][\"']?" + _SECRET_VAL + "{4,}",
-    _SECRET_WORD + r"\s*[=:]\s*[\"']" + _SECRET_VAL + "{4,}",
+    # "khoá=giá trị" viết liền hoặc giá trị trong nháy là phép gán: che mọi giá trị >= 4 ký tự (trừ cờ true/false/null/none);
+    # trong nháy thì che tới nháy kế tiếp (câu văn có nháy lẻ có thể bị che lố — nghiêng về an toàn hơn để lọt).
+    _SECRET_WORD + r"\s*[=:]\s*(?![\"']" + _FLAG + r"[\"'])(?:\"[^\"\n]{4,}\"|'[^'\n]{4,}')",
+    _SECRET_WORD + r"[=:][\"']?(?!" + _FLAG + "(?!" + _SECRET_VAL + "))" + _SECRET_VAL + "{4,}",
+    _SECRET_WORD + r"\s*[=:]\s*[\"'](?!" + _FLAG + "(?!" + _SECRET_VAL + "))" + _SECRET_VAL + "{4,}",
     # "khoá: giá trị" có khoảng trắng dễ là câu văn ("fix token: expiry"): chỉ che khi giá trị giống bí mật —
     # có số và >= 6, hoặc >= 16, hoặc chữ hoa KHÔNG ở đầu + chữ thường và >= 8 (từ viết hoa chữ đầu như "Required" giữ
-    # nguyên), hoặc có ký hiệu và >= 6 (không tính / ? ! — đường dẫn, dấu câu). URL (có ://) bỏ qua. Chữ thường ngắn vẫn lọt.
-    _SECRET_WORD + r"\s*[=:]\s*(?!" + _SECRET_VAL + r"*://)(?:(?=" + _SECRET_VAL + r"*\d)" + _SECRET_VAL + "{6,}|" + _SECRET_VAL + "{16,}|"
+    # nguyên), hoặc có ký hiệu và >= 6 (không tính / ? ! — đường dẫn, dấu câu). URL (mở đầu bằng scheme://) bỏ qua. Chữ thường ngắn vẫn lọt.
+    _SECRET_WORD + r"\s*[=:]\s*(?![A-Za-z][A-Za-z0-9+.-]*://)(?:(?=" + _SECRET_VAL + r"*\d)" + _SECRET_VAL + "{6,}|" + _SECRET_VAL + "{16,}|"
     r"(?=" + _SECRET_VAL + r"*[a-z])(?=" + _SECRET_VAL + r"+[A-Z])" + _SECRET_VAL + "{8,}|"
     r"(?=" + _SECRET_VAL + r"*[@#$%^&*+\\|~])" + _SECRET_VAL + "{6,})",
 )]
