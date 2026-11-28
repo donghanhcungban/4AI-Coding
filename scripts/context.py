@@ -432,13 +432,14 @@ def write_checkpoint(over, trigger, expect_revision, policy):
     """Gộp: mẫu trống < checkpoint trước < trường người dùng < trường tự dò từ git. Ghi nguyên tử; CAS theo revision."""
     with locked() as d:
         prev = read_checkpoint(d)
-        prev_rev = prev["state_revision"] if isinstance(prev, dict) and isinstance(prev.get("state_revision"), int) else 0
+        rev = prev.get("state_revision") if isinstance(prev, dict) else None
+        prev_rev = rev if isinstance(rev, int) and not isinstance(rev, bool) and rev >= 0 else 0  # True/"7"/-5 → 0
         if expect_revision is not None and expect_revision != prev_rev:
             raise RevisionConflict(f"revision hiện tại {prev_rev} != mong đợi {expect_revision}")
         cp = blank_checkpoint()
         dropped = []
         if isinstance(prev, dict):  # bản cũ/sửa tay có thể sai kiểu hoặc lồng object trong list: làm sạch, không chặn ghi
-            cp = deep_merge(cp, _scrub_prev(prune(prev, cp), cp, "$", dropped))
+            cp = _sanitize_prev_values(deep_merge(cp, _scrub_prev(prune(prev, cp), cp, "$", dropped)), dropped)
         cp = deep_merge(cp, over)
         auto = auto_fields(policy)
         for k, v in auto["git"].items():  # chỉ ghi đè khi dò được; không xoá giá trị cũ bằng None
@@ -491,6 +492,35 @@ def _scrub_prev(val, tpl, path, dropped):
         dropped.append(path)
         return tpl
     return val
+
+
+def _sanitize_prev_values(cp, dropped):
+    """Giá trị đúng kiểu nhưng không hợp lệ ở bản CŨ (trigger lạ, confidence lạ, số âm, sha không phải chuỗi…) về mẫu,
+    cùng điều kiện với validate_checkpoint. Chạy trước khi gộp đầu vào mới: đầu vào mới sai vẫn exit 2."""
+    blank = blank_checkpoint()
+
+    def reset(sect, key):
+        cp[sect][key] = blank[sect][key]
+        dropped.append(f"$.{sect}.{key}")
+
+    for k in ("head_sha", "last_merge_sha"):
+        if cp["git"][k] is not None and not isinstance(cp["git"][k], str):
+            reset("git", k)
+    if cp["git"]["worktree_dirty"] is not None and not isinstance(cp["git"]["worktree_dirty"], bool):
+        reset("git", "worktree_dirty")
+    for k in ("active_tokens", "usable_tokens"):
+        v = cp["context"][k]
+        if v is not None and (isinstance(v, bool) or not isinstance(v, int) or v < 0):
+            reset("context", k)
+    ctx = cp["context"]
+    if ctx["confidence"] not in ("exact", "estimated", "unknown") or (
+            ctx["confidence"] != "unknown" and (ctx["active_tokens"] is None or ctx["usable_tokens"] is None)):
+        reset("context", "confidence")
+    for k, ok in (("trigger", cp["trigger"] in TRIGGERS), ("schema_version", cp["schema_version"] == SCHEMA_VERSION)):
+        if not ok:
+            cp[k] = blank[k]
+            dropped.append(f"$.{k}")
+    return cp
 
 
 class RevisionConflict(Exception):

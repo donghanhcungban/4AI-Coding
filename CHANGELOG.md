@@ -6,7 +6,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 ## [Chưa phát hành]
 ### Thêm
 - Luật (người dùng đặt): chạm ngưỡng nợ thì sửa toàn bộ nợ mở mọi mức; PR đạt (CI xanh + review không còn 🔴 ở đúng head) thì agent tự merge ghim head, không hỏi lại (`AGENTS.md` §2b, §4).
-- Luật nợ review (`AGENTS.md` §2b, người dùng đặt): 🔴 phải sửa trước merge, 🟡/🟢 ghi nợ vào `DEBT.md`; đạt 10 🟡 / 30 🟢 nợ mở cùng mức thì sửa toàn bộ mức đó trước việc mới. Mức vàng thống nhất là 🟡; `install.sh` tạo `DEBT.md` trống cho dự án đích.
+- Luật nợ review (`AGENTS.md` §2b, người dùng đặt): 🔴 phải sửa trước merge, 🟡/🟢 ghi nợ vào `DEBT.md`; đạt 10 🟡 hoặc 30 🟢 nợ mở thì sửa toàn bộ nợ mở mọi mức trước việc mới. Mức vàng thống nhất là 🟡; `install.sh` tạo `DEBT.md` trống cho dự án đích.
 - Nền tảng Baseline: AGENTS/CLAUDE, hook SessionStart/PreToolUse/PreCompact, subagent, skill, mẫu tài liệu, ADR.
 - CI: `quality` (qua `scripts/gate.sh`), `pr-title`, `gitleaks`; Dependabot cho GitHub Actions.
 - `scripts/gate.sh`: một cổng dùng chung cho cục bộ và CI; phần `lint` chạy ruff (ghim ở `.github/lint/requirements.txt`, Dependabot pip nâng hằng tuần).
@@ -15,6 +15,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 - Vòng đời context (UACM-lite, `docs/context-lifecycle.md`): `scripts/context.py` (decide/checkpoint/record), `.claude/context-policy.json` (observe-only), hook `PostCompact`, `PreCompact` flush checkpoint, `SessionStart` in checkpoint; luật bắt buộc cho mọi AI coding ở `AGENTS.md` §6b.
 
 ### Sửa
+- `scripts/context.py` (review #21): checkpoint cũ có giá trị không hợp lệ (trigger/confidence lạ, số âm, sha không phải chuỗi, `state_revision` là bool/chuỗi) không còn chặn mọi lần ghi — về giá trị mẫu, ghi `checkpoint_scrubbed`; test khoá thêm đột biến miễn URL và kiểm bool. `docs/git-merge.md`: PR mọi mức do agent tự merge khi đạt.
 - Trả hết nợ 🟢 trong `DEBT.md`: checkpoint cũ/sửa tay có trường sai kiểu không còn chặn mọi lần ghi (trở về giá trị mẫu, sự kiện `checkpoint_scrubbed`); miễn che URL chỉ khi `scheme://` + tên miền hoặc `localhost` (`password: x://hunter2abc` bị che); test khoá lookahead cờ lồng; `DEBT.md` mẫu ghi quy ước dòng `- 🟡`/`- 🟢`; `docs/cai-dat.md`, `docs/git-merge.md` nói rõ `DEBT.md`.
 - `scripts/context.py` (review #17): cờ `true`/`false`/`null`/`none` sau từ khoá bí mật không bị che; URL chỉ được miễn khi mở đầu bằng `scheme://`; tài liệu nói đúng phạm vi che.
 - `scripts/context.py`: checkpoint cũ có object lồng trong list không còn chặn mọi lần ghi (lọc + sự kiện `checkpoint_scrubbed`); che mật khẩu chữ thuần ở dạng gán `khoá=giá trị`/giá trị trong nháy, thêm ngưỡng pha hoa-thường/ký hiệu cho dạng có khoảng trắng; test khoá biên ngưỡng.
