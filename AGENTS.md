@@ -79,7 +79,7 @@ Chi tiết, cách áp dụng cho từng công cụ: `docs/context-lifecycle.md`.
 | Lint/cấu hình | `bash scripts/gate.sh lint` (ruff) · `bash scripts/gate.sh shell` · `bash scripts/gate.sh config` |
 | Cổng trước khi đẩy | `bash scripts/gate.sh` (y hệt CI job `quality`) |
 Dự án cài Baseline: thêm lệnh test/lint của dự án vào hàm `project_checks` trong `scripts/gate.sh`; không sửa CI riêng.
-Git hook một lần mỗi bản clone: `git config core.hooksPath git-hooks`.
+Git hook: đối chiếu thư mục đang dùng và tích hợp theo hướng dẫn ở `docs/cai-dat.md`.
 
 ## 8. Giao tiếp
 Tiếng Việt có dấu, ngắn, dẫn đầu bằng kết quả. Báo cáo cuối: đã làm · bằng chứng (lệnh + exit code) · còn treo · đề xuất.

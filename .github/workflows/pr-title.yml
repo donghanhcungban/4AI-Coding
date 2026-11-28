@@ -1,6 +1,6 @@
 name: pr-title
 on:
-  pull_request: { branches: [main], types: [opened, edited, synchronize, reopened] }
+  pull_request: { types: [opened, edited, synchronize, reopened] }
 permissions:
   contents: read
 concurrency:
