@@ -239,6 +239,20 @@ class State(unittest.TestCase):
         for out, secret in zip(got[len(keep):], leak.values()):
             self.assertNotIn(secret, out)
 
+    def test_flags_unclosed_quotes_and_scheme_urls(self):  # review #17 vòng 2, 4 nợ 🟢
+        keep = ["use_token=false", "SKIP_TOKEN=true", '{"token":null,"a":1}', 'secret="none"',
+                "token: https://github.com/x"]  # 'password: "x, see "docs"' bị che lố: chấp nhận, không đổi lấy lọt
+        leak = {"password: P@ss://word1": "P@ss://word1", 'token="abc,def" và tiếp': "abc,def",
+                "DB_PASSWORD=falsehood9": "falsehood9", "password=falsehood": "falsehood", 'password="nonesuch': "nonesuch",
+                'Set password="my secret pass".': "secret pass", '<user password="my secret pass"/>': "secret pass",
+                "url?password='my secret'&x=1": "my secret", 'Set password="hunter2 extra words".': "extra words",
+                'password="abcd efgh":': "efgh", 'password="my secret pass"x': "secret pass"}
+        self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps({"work": {"blockers": keep + list(leak)}}))
+        got = json.loads(self.read("checkpoint.json"))["work"]["blockers"]
+        self.assertEqual(got[:len(keep)], keep)
+        for out, secret in zip(got[len(keep):], leak.values()):
+            self.assertNotIn(secret, out)
+
     def test_loose_form_redaction_boundaries(self):  # review 5bc1baf 🟢3: khoá biên ngưỡng dạng có khoảng trắng
         cases = {"token: abc12": False, "token: abc123": True,  # có số: 5 / 6 ký tự
                  "token: abcdefghijklmno": False, "token: abcdefghijklmnop": True,  # thường: 15 / 16 ký tự
