@@ -118,6 +118,34 @@ class PrePush(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
 
+    def test_push_to_sha256_remote(self):
+        with tempfile.TemporaryDirectory() as fixture:
+            local = os.path.join(fixture, "local")
+            remote = os.path.join(fixture, "remote")
+            git = ("git", "-c", f"core.hooksPath={os.path.dirname(PRE_PUSH)}")
+            for options, path in ((("-b", "main"), local), (("--bare",), remote)):
+                subprocess.run([*git, "init", "-q", "--object-format=sha256", *options, path],
+                               env=self.env, check=True, capture_output=True)
+            subprocess.run([*git, "commit", "-qm", "test: tạo lịch sử", "--allow-empty"],
+                           cwd=local, env=self.env, check=True, capture_output=True)
+
+            def push(*args):
+                return subprocess.run([*git, "push", remote, *args], cwd=local, env=self.env,
+                                      capture_output=True, text=True, check=False)
+
+            created = push("HEAD:refs/heads/topic")
+            self.assertEqual(created.returncode, 0, created.stderr)
+            blocked_main = push("HEAD:refs/heads/main")
+            self.assertEqual(blocked_main.returncode, 1, blocked_main.stderr)
+            self.assertIn("không đẩy thẳng main", blocked_main.stderr)
+            deleted = push(":refs/heads/topic")
+            self.assertEqual(deleted.returncode, 1, deleted.stderr)
+            self.assertIn("không xoá nhánh từ xa topic", deleted.stderr)
+            result = subprocess.run(["git", "-C", remote, "show-ref", "--verify", "refs/heads/topic"],
+                                    env=self.env, capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(len(result.stdout.split()[0]), 64)
+
     def test_rejects_deletion_missing_commit_and_non_fast_forward(self):
         missing = "1" * len(self.head)
         result = self.run_hook(self.record("deleted", self.zero, self.base),
