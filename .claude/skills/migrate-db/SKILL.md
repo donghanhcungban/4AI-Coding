@@ -6,7 +6,7 @@ argument-hint: "<thay đổi schema/dữ liệu cần làm>"
 
 # /migrate-db — không khoá bảng, không mất dữ liệu, luôn lùi được
 
-Migration đã áp lên môi trường chung **không sửa**; muốn đổi → tạo migration mới. (Hook `pre-edit-guard` hỏi lại khi sửa file migration đã có.)
+Migration đã áp lên môi trường chung **không sửa**; muốn đổi → tạo migration mới. (Hook `pre-edit-guard` chỉ hỏi lại khi sửa file migration đã có nếu bật `BASELINE_EDIT_GUARD_ASK=1`; mặc định tắt — đây là kỷ luật của bạn.)
 
 ## 1. Thiết kế
 1. Ghi thay đổi đích và **mọi chỗ đọc/ghi** cột/bảng đó (`grep` code, job, báo cáo, view).
