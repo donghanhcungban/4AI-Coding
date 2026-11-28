@@ -44,10 +44,25 @@ RULES = [
 ]
 
 
+# Heredoc/chuỗi CÓ chạy: đưa vào trình thông dịch, hoặc chứa thay thế lệnh $(…)/`…`.
+_RUNS = re.compile(r"\b((ba|z|da)?sh|python[\d.]*|node|perl|ruby|eval|xargs|source|exec)\b|\|")
+_SUBST = re.compile(r"\$\(|`")
+
+
+def _heredoc(m: re.Match) -> str:
+    start = m.string.rfind("\n", 0, m.start()) + 1
+    head = m.string[start:m.start()]
+    return m.group(0) if _RUNS.search(head) or _RUNS.search(m.string[m.start():m.string.find("\n", m.start())]) else "<<HEREDOC\n"
+
+
+def _quoted(m: re.Match) -> str:
+    return m.group(0) if _SUBST.search(m.group(0)[len(m.group(1)):]) and not m.group(0).endswith("'") else m.group(1) + '""'
+
+
 def strip_text(cmd: str) -> str:
-    cmd = _HEREDOC.sub("<<HEREDOC\n", cmd)
-    cmd = _MSG.sub(r'\1""', cmd)
-    return _ECHO.sub(r'\1"" ', cmd)
+    cmd = _HEREDOC.sub(_heredoc, cmd)
+    cmd = _MSG.sub(_quoted, cmd)
+    return _ECHO.sub(_quoted, cmd)
 
 
 def check(cmd: str):
