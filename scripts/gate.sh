@@ -8,13 +8,17 @@ fail=0
 step() { echo "── $*"; }
 bad() { echo "✗ $*" >&2; fail=1; }
 
+# Chỉ file của Baseline: script riêng của dự án đích (scripts/*.py, *.sh khác) kiểm trong project_checks.
+BASELINE_SH=(.claude/hooks/*.sh scripts/gate.sh scripts/install.sh git-hooks/*)
+BASELINE_PY=(.claude/hooks/*.py scripts/jobs.py)
+
 shell_checks() {
-  step "shell: bash -n cho hook, script, git hook"
-  for f in .claude/hooks/*.sh scripts/*.sh git-hooks/*; do
+  step "shell: bash -n cho hook, script, git hook của Baseline"
+  for f in "${BASELINE_SH[@]}"; do
     [ -f "$f" ] || continue
     bash -n "$f" || bad "cú pháp bash: $f"
   done
-  for f in .claude/hooks/*.sh .claude/hooks/*.py scripts/*.sh scripts/*.py git-hooks/*; do
+  for f in "${BASELINE_SH[@]}" "${BASELINE_PY[@]}"; do
     [ -f "$f" ] && [ ! -x "$f" ] && bad "thiếu quyền chạy (chmod +x): $f"
   done
 }
@@ -53,8 +57,11 @@ test_checks() {
 lint_checks() {
   step "lint: ruff (luật mặc định) cho Python của Baseline"
   # Chỉ file của Baseline; Python của dự án đích lint trong project_checks theo cấu hình riêng.
-  local targets=(.claude/hooks scripts)
-  for t in tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py; do [ -f "$t" ] && targets+=("$t"); done
+  local targets=() t
+  for t in "${BASELINE_PY[@]}" tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py; do
+    [ -f "$t" ] && targets+=("$t")
+  done
+  [ ${#targets[@]} -gt 0 ] || { echo "(không có file Python của Baseline)"; return; }
   if command -v ruff >/dev/null 2>&1; then
     ruff check --output-format concise "${targets[@]}" || bad "ruff đỏ"
   elif [ -n "${CI:-}" ]; then

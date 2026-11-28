@@ -15,7 +15,7 @@ Script **chép nếu chưa có** (không ghi đè file sẵn có): `AGENTS.md`, 
 5. Thử: mở phiên mới, hook SessionStart phải in 4 mục PROGRESS.
 
 ## Yêu cầu
-bash, git, python3 ≥ 3.10 (chỉ thư viện chuẩn), `gh` cho thao tác PR.
+bash, git, python3 ≥ 3.10 (chỉ thư viện chuẩn), `gh` cho thao tác PR; ruff (tuỳ chọn ở máy, bắt buộc ở CI — phiên bản ghim ở `RUFF_VERSION` trong `.github/workflows/ci.yml`).
 
 ## Gỡ/chỉnh
 Mọi thứ là file thường trong repo — sửa hoặc xoá được. Hook lỗi payload thì fail-open (không chặn nhầm).
