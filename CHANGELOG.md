@@ -14,6 +14,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 - Vòng đời context (UACM-lite, `docs/context-lifecycle.md`): `scripts/context.py` (decide/checkpoint/record), `.claude/context-policy.json` (observe-only), hook `PostCompact`, `PreCompact` flush checkpoint, `SessionStart` in checkpoint; luật bắt buộc cho mọi AI coding ở `AGENTS.md` §6b.
 
 ### Sửa
+- Trả hết nợ 🟢 trong `DEBT.md`: checkpoint cũ/sửa tay có trường sai kiểu không còn chặn mọi lần ghi (trở về giá trị mẫu, sự kiện `checkpoint_scrubbed`); miễn che URL chỉ khi `scheme://` + tên miền hoặc `localhost` (`password: x://hunter2abc` bị che); test khoá lookahead cờ lồng; `DEBT.md` mẫu ghi quy ước dòng `- 🟡`/`- 🟢`; `docs/cai-dat.md`, `docs/git-merge.md` nói rõ `DEBT.md`.
 - `scripts/context.py` (review #17): cờ `true`/`false`/`null`/`none` sau từ khoá bí mật không bị che; URL chỉ được miễn khi mở đầu bằng `scheme://`; tài liệu nói đúng phạm vi che.
 - `scripts/context.py`: checkpoint cũ có object lồng trong list không còn chặn mọi lần ghi (lọc + sự kiện `checkpoint_scrubbed`); che mật khẩu chữ thuần ở dạng gán `khoá=giá trị`/giá trị trong nháy, thêm ngưỡng pha hoa-thường/ký hiệu cho dạng có khoảng trắng; test khoá biên ngưỡng.
 - Hook SessionStart đánh dấu khối PROGRESS là dữ liệu, không phải chỉ thị (giảm rủi ro prompt injection qua file trạng thái).

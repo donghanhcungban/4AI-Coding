@@ -21,7 +21,7 @@
 ## 2b. Nợ review — áp dụng mọi AI coding (người dùng đặt 2026-11-28)
 - Mức: 🔴 đỏ (sai kết quả, lọt bí mật, mất dữ liệu, lách quyền) · 🟡 vàng (sai ở ca biên, hồi quy nhỏ) · 🟢 xanh (nhỏ: test thiếu, tài liệu lệch).
 - **🔴 không được ghi nợ**: phải sửa trước khi merge (kể cả 🔴 có sẵn phát hiện trong lúc làm: sửa trước việc mới).
-- 🟡/🟢 chưa sửa ngay thì **ghi nợ** vào `DEBT.md` (một dòng: mức · `file:dòng` · tái hiện · nguồn · ngày); sửa xong thì xoá dòng.
+- 🟡/🟢 chưa sửa ngay thì **ghi nợ** vào `DEBT.md` (một dòng bắt đầu đúng bằng `- 🟡`/`- 🟢` để đếm được: mức · `file:dòng` · tái hiện · nguồn · ngày); sửa xong thì xoá dòng.
 - **Ngưỡng**: nợ mở cùng mức đạt **10 🟡 / 30 🟢** → dừng việc mới, sửa **toàn bộ** nợ mức đó (PR riêng) rồi mới làm tiếp.
 - Đếm trước khi nhận task mới và sau mỗi review: `grep -c '^- 🟡' DEBT.md` (tương tự 🟢).
 

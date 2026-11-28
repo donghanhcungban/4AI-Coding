@@ -219,6 +219,27 @@ class State(unittest.TestCase):
         bad = {"intent": {"decisions": [{"a": 1}]}}  # đầu vào mới vẫn fail-closed
         self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps(bad)).returncode, 2)
 
+    def test_legacy_wrong_types_in_old_checkpoint_do_not_block_writes(self):  # nợ review #17: sai kiểu ở bản cũ
+        self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-",
+                                      stdin=json.dumps({"work": {"next_action": "giữ"}})).returncode, 0)
+        path = os.path.join(self.env["BASELINE_STATE_DIR"], "checkpoint.json")
+        cp = json.loads(self.read("checkpoint.json"))
+        cp["ci"]["evidence_refs"] = "chuỗi thay vì list"
+        cp["intent"] = "không phải object"
+        cp["work"]["current_task_id"] = 42
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(cp, f)
+        p = self.run_cli("checkpoint", "write", "--quiet")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        got = json.loads(self.read("checkpoint.json"))
+        self.assertEqual(got["ci"]["evidence_refs"], [])
+        self.assertEqual(got["intent"]["decisions"], [])
+        self.assertEqual(got["work"]["current_task_id"], "")
+        self.assertEqual(got["work"]["next_action"], "giữ")  # trường hợp lệ không mất
+        self.assertIn("checkpoint_scrubbed", self.read("events.jsonl"))
+        bad = {"ci": {"evidence_refs": "x"}}  # đầu vào mới sai kiểu vẫn fail-closed
+        self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps(bad)).returncode, 2)
+
     def test_plain_word_passwords_redacted_in_assignment_form(self):  # review 5bc1baf 🟢2
         leak = ["password=CorrectHorse", "password=supersecret", "token:hunter", '"password": "supersecret"',
                 "password: CorrectHorse", "secret: p@ssw0", "api_key=abcd"]
@@ -239,10 +260,11 @@ class State(unittest.TestCase):
         for out, secret in zip(got[len(keep):], leak.values()):
             self.assertNotIn(secret, out)
 
-    def test_flags_unclosed_quotes_and_scheme_urls(self):  # review #17 vòng 2, 4 nợ 🟢
+    def test_flags_scheme_urls_and_quoted_secrets(self):  # review #17 vòng 2 + #19
         keep = ["use_token=false", "SKIP_TOKEN=true", '{"token":null,"a":1}', 'secret="none"',
                 "token: https://github.com/x"]  # 'password: "x, see "docs"' bị che lố: chấp nhận, không đổi lấy lọt
-        leak = {"password: P@ss://word1": "P@ss://word1", 'token="abc,def" và tiếp': "abc,def",
+        leak = {"password: P@ss://word1": "P@ss://word1", "password: x://hunter2abc": "hunter2abc",
+                'password: "nonesuch': "nonesuch", "token = 'truestory": "truestory", 'token="abc,def" và tiếp': "abc,def",
                 "DB_PASSWORD=falsehood9": "falsehood9", "password=falsehood": "falsehood", 'password="nonesuch': "nonesuch",
                 'Set password="my secret pass".': "secret pass", '<user password="my secret pass"/>': "secret pass",
                 "url?password='my secret'&x=1": "my secret", 'Set password="hunter2 extra words".': "extra words",

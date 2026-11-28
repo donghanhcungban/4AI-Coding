@@ -25,7 +25,7 @@ Ghim head đảm bảo không merge nhầm commit mới đẩy sau khi đã ki�
 |---|---|---|---|
 | CI xanh ở head | ✔ | ✔ | ✔ |
 | Tự rà diff | ✔ | ✔ | ✔ |
-| Review 1 lần ở đúng head | — | nên có (hoặc ghi nợ) | **bắt buộc**, người rà mạnh hơn người viết |
+| Review 1 lần ở đúng head | — | nên có (bỏ qua thì ghi 🟢 "chưa review" vào `DEBT.md`) | **bắt buộc**, người rà mạnh hơn người viết |
 | Người duyệt | máy/bạn | máy/bạn | nên là người |
 
 - **Thấp**: không đường nhạy cảm, ≤ 150 dòng, một gói, có test.
