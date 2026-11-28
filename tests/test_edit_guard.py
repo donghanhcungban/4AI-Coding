@@ -14,7 +14,7 @@ def run(root, path, ask_on=True, **ti):
     # Lớp hỏi tắt mặc định; các test logic "ask" bật nó lên để vẫn kiểm được luật.
     env = dict(os.environ, CLAUDE_PROJECT_DIR=root, BASELINE_EDIT_GUARD_ASK="1" if ask_on else "0")
     p = subprocess.run([sys.executable, "-I", "-B", GUARD], input=json.dumps({"tool_input": {"file_path": path, **ti}}),
-                       capture_output=True, text=True, env=env)
+                       capture_output=True, text=True, check=False, env=env)
     out = p.stdout.strip()
     return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out else None
 
@@ -30,7 +30,8 @@ class EditGuard(unittest.TestCase):
     def write(self, rel, text="x\n"):
         p = os.path.join(self.root, rel)
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        open(p, "w").write(text)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(text)
         return p
 
     def test_deny_secrets(self):
@@ -79,7 +80,7 @@ class EditGuard(unittest.TestCase):
 
     def test_allow_normal_and_bad_payload(self):
         self.assertIsNone(run(self.root, os.path.join(self.root, "src/app.py"), content="print(1)"))
-        p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="xx", capture_output=True, text=True)
+        p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="xx", capture_output=True, text=True, check=False)
         self.assertEqual((p.returncode, p.stdout), (0, ""))
 
 

@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 def run_guard(cmd):
     p = subprocess.run([sys.executable, "-I", "-B", GUARD], input=json.dumps({"tool_input": {"command": cmd}}),
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, check=False)
     return p.returncode
 
 
@@ -96,7 +96,7 @@ class GuardBlocks(unittest.TestCase):
                 self.assertEqual(run_guard(cmd), 2)
 
     def test_fail_open_on_bad_payload(self):
-        p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="không phải json", capture_output=True, text=True)
+        p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="không phải json", capture_output=True, text=True, check=False)
         self.assertEqual(p.returncode, 0)
 
 

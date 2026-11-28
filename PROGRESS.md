@@ -3,13 +3,11 @@
 > Cập nhật: 2026-11-28 · Nhánh: seeker/intelligent-ride-pmk5gs
 
 ## Đang làm
-- PR nhỏ trả nợ review: AGENTS.md §5b + README mô tả đúng lớp hỏi pre-edit-guard (tắt mặc định); `git-hooks/commit-msg` dự phòng `wc -m` khi thiếu python3. PR #2 đã squash merge (9203abd), #1 đã đóng.
+- PR: guard không chặn nhầm lệnh chỉ nêu tên file bí mật; test `commit-msg`; ruff vào `gate.sh lint` + job CI `lint`. Đã merge: #2 (9203abd), #3 (c29ae9d); #1 đã đóng; 2 nhánh cũ đã xoá.
 
 ## Tiếp theo
-1. (người làm) Xoá nhánh từ xa `feat/agents-ci-quality`, `feat/baseline-extras` trên GitHub — guard chặn xoá nhánh từ xa có chủ đích.
-2. GitHub (người làm): import `.github/rulesets/main.json` khi `quality`, `pr-title`, `gitleaks` xanh trên main; tắt auto-merge; chỉ squash; bật secret scanning + push protection.
-3. (tuỳ chọn) Luật đọc bí mật của `pre-bash-guard` chặn nhầm lệnh chỉ nhắc tên file env (vd. `grep` trong `.gitignore`, `tar --exclude`, cả văn bản trong heredoc) — nới có kèm test.
-4. Ruff 0.16 mặc định báo 9 lỗi có sẵn (BLE001, SIM115, PLW1510) — quyết định có đưa ruff vào `gate.sh` không.
+1. GitHub (người làm): import `.github/rulesets/main.json` khi `quality`, `pr-title`, `gitleaks` xanh trên main; tắt auto-merge; chỉ squash; bật secret scanning + push protection.
+2. Nâng ruff: đổi `RUFF_VERSION` ở `.github/workflows/ci.yml` và chuỗi gợi ý trong `scripts/gate.sh` cùng lúc (luật mặc định đổi theo phiên bản).
 
 ## Quyết định
 - 2026-11-28 Chỉ lấy phần cơ bản, bỏ engine `xt.py`/guard lớn; guard viết lại gọn, chỉ dùng thư viện chuẩn.
@@ -18,6 +16,8 @@
 - 2026-11-28 (người dùng yêu cầu) Cho phép mọi Bash + thao tác file trong repo không hỏi; hàng rào còn lại: `permissions.deny`, `pre-bash-guard` (lệnh cấm, đọc/chép bí mật), `pre-edit-guard` deny ghi bí mật. Lớp HỎI của `pre-edit-guard` (CI/hook/quyền, migration, làm yếu test) TẮT theo yêu cầu; bật lại: `BASELINE_EDIT_GUARD_ASK=1`. Hệ quả: lỗ của guard không còn người duyệt chặn — CI + review là lớp cuối. `install.sh` chép quyền này sang dự án đích.
 - 2026-11-28 Guard chặn `git reset --hard` và `git clean -f` (mất việc chưa commit) — nới nếu quá phiền, ghi lý do.
 - 2026-11-28 Đã xác minh trên code.claude.com/docs: `autoCompactWindow`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, frontmatter `maxTurns`/`effort`, stdout PreCompact đều hợp lệ.
+- 2026-11-28 Ruff luật mặc định, chỉ lint Python của Baseline (`.claude/hooks`, `scripts`, 3 file test của Baseline); CI ghim 0.16.9 và đỏ nếu thiếu ruff; cục bộ thiếu ruff thì cảnh báo. Lỗi có sẵn sửa thật, chỉ `noqa: BLE001` ở 2 chỗ fail-open có chủ đích của hook.
+- 2026-11-28 Luật bí mật của guard bỏ qua token chỉ nêu tên (PATTERN đầu của grep/rg, giá trị `--exclude/--include/--glob`); heredoc đưa vào trình thông dịch vẫn không kiểm được nội dung — `permissions.deny` mới là hàng rào chính.
 
 ## Bàn giao phiên
-- Commit cuối trên nhánh chính: xem `git log -1 origin/main` · Đang chặn: không · Câu hỏi cần người: ruleset (mục 2), ruff (mục 4)
+- Commit cuối trên nhánh chính: xem `git log -1 origin/main` · Đang chặn: không · Câu hỏi cần người: ruleset (mục 1)

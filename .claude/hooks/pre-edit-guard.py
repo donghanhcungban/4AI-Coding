@@ -63,7 +63,7 @@ def main():
         data = json.load(sys.stdin)
         ti = data.get("tool_input") or {}
         path = ti.get("file_path") or ti.get("notebook_path") or ""
-    except Exception:
+    except Exception:  # noqa: BLE001 -- fail-open có chủ đích: payload lạ không được chặn agent
         return
     if not isinstance(path, str) or not path:
         return

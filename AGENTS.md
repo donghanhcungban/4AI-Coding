@@ -51,7 +51,7 @@ Hết phiên / gần hết ngân sách: `/handover` (cập nhật `PROGRESS.md` 
 | Việc | Lệnh |
 |---|---|
 | Test | `bash scripts/gate.sh test` |
-| Lint/cấu hình | `bash scripts/gate.sh shell` · `bash scripts/gate.sh config` |
+| Lint/cấu hình | `bash scripts/gate.sh lint` (ruff) · `bash scripts/gate.sh shell` · `bash scripts/gate.sh config` |
 | Cổng trước khi đẩy | `bash scripts/gate.sh` (y hệt CI job `quality`) |
 Dự án cài Baseline: thêm lệnh test/lint của dự án vào hàm `project_checks` trong `scripts/gate.sh`; không sửa CI riêng.
 Git hook một lần mỗi bản clone: `git config core.hooksPath git-hooks`.

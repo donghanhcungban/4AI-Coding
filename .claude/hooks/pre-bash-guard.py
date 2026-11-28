@@ -157,7 +157,7 @@ def check(cmd: str):
 def main() -> int:
     try:
         cmd = json.load(sys.stdin).get("tool_input", {}).get("command", "")
-    except Exception:
+    except Exception:  # noqa: BLE001 -- fail-open có chủ đích: payload lạ không được chặn agent
         return 0
     if not isinstance(cmd, str):
         return 0

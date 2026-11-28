@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cổng chất lượng — MỘT nguồn cho cả cục bộ và CI (.github/workflows/ci.yml gọi đúng lệnh này).
-# Dùng: bash scripts/gate.sh [shell|config|test|all]   (mặc định all). Exit ≠ 0 nếu có phần đỏ.
+# Dùng: bash scripts/gate.sh [shell|config|lint|test|all]   (mặc định all). Exit ≠ 0 nếu có phần đỏ.
 # Dự án cài Baseline: thêm lệnh test/lint của dự án vào hàm project_checks bên dưới.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -50,6 +50,20 @@ test_checks() {
   if [ -d tests ]; then python3 -m unittest discover -s tests || bad "unittest đỏ"; else echo "(không có tests/)"; fi
 }
 
+lint_checks() {
+  step "lint: ruff (luật mặc định) cho Python của Baseline"
+  # Chỉ file của Baseline; Python của dự án đích lint trong project_checks theo cấu hình riêng.
+  local targets=(.claude/hooks scripts)
+  for t in tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py; do [ -f "$t" ] && targets+=("$t"); done
+  if command -v ruff >/dev/null 2>&1; then
+    ruff check --output-format concise "${targets[@]}" || bad "ruff đỏ"
+  elif [ -n "${CI:-}" ]; then
+    bad "CI thiếu ruff (job lint phải cài ruff==${RUFF_VERSION:-0.16.9})"
+  else
+    echo "⚠ bỏ qua lint cục bộ: chưa cài ruff (pip install ruff==0.16.9) — CI vẫn chạy"
+  fi
+}
+
 project_checks() {
   :  # Dự án thật: thêm lệnh test/lint ở đây, ví dụ `npm test` hoặc `pytest -q`.
 }
@@ -57,9 +71,10 @@ project_checks() {
 case "${1:-all}" in
   shell) shell_checks ;;
   config) config_checks ;;
+  lint) lint_checks ;;
   test) test_checks; project_checks ;;
-  all) shell_checks; config_checks; test_checks; project_checks ;;
-  *) echo "dùng: gate.sh [shell|config|test|all]" >&2; exit 2 ;;
+  all) shell_checks; config_checks; lint_checks; test_checks; project_checks ;;
+  *) echo "dùng: gate.sh [shell|config|lint|test|all]" >&2; exit 2 ;;
 esac
 [ "$fail" = 0 ] && echo "✓ gate xanh" || echo "✗ gate đỏ" >&2
 exit "$fail"
