@@ -6,7 +6,7 @@
 - Thiết lập nền tảng cơ bản (cài đặt, tối ưu token, git/merge, điều phối) lấy từ X-Templates.
 
 ## Tiếp theo
-1. Điền mục **Lệnh** trong `AGENTS.md`; chốt tên bộ nền tảng (đề xuất: Baseline).
+1. Điền mục **Lệnh** trong `AGENTS.md`; chốt tên bộ nền tảng (đã chốt: Baseline, tiền tố BASELINE_).
 2. Import `.github/rulesets/main.json` vào GitHub (CI job `quality` đã có).
 
 ## Quyết định

@@ -17,7 +17,7 @@ cd 4AI-Coding
 
 ## Nền tảng cho Claude Code / Claude Code foundation
 
-Bộ cơ bản rút gọn từ X-Templates (MIT): cài đặt, tối ưu token, git/merge, điều phối, phân bổ tài nguyên.
+**Baseline** — bộ nền tảng cơ bản cho dự án dùng AI coding, rút gọn từ X-Templates (MIT): cài đặt, tối ưu token, git/merge, điều phối, phân bổ tài nguyên.
 
 | Chủ đề | Tài liệu |
 |---|---|

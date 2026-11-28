@@ -28,11 +28,11 @@ Dùng: `xargs -P "$(python3 scripts/jobs.py)"`, `pytest -n "$(python3 scripts/jo
 ## Ghi đè
 | Biến | Ý nghĩa |
 |---|---|
-| `BASE_JOBS=N` | Cố định số worker |
-| `BASE_CPU_RESERVE=N` | Số nhân chừa |
-| `BASE_RAM_PER_WORKER=MiB` | Giảm worker theo RAM trống (chừa 512 MiB); thiếu RAM → ít worker hơn |
+| `BASELINE_JOBS=N` | Cố định số worker |
+| `BASELINE_CPU_RESERVE=N` | Số nhân chừa |
+| `BASELINE_RAM_PER_WORKER=MiB` | Giảm worker theo RAM trống (chừa 512 MiB); thiếu RAM → ít worker hơn |
 
-CI thì dùng `BASE_JOBS=$(nproc)` (runner riêng, không cần chừa).
+CI thì dùng `BASELINE_JOBS=$(nproc)` (runner riêng, không cần chừa).
 
 ## Luật vận hành
 - Việc đang chạy **không co lại** khi việc khác vào; việc mới nhận phần còn lại.

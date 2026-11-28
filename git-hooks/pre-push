@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 4ai-coding-git-hook v1 — pre-push: không đẩy thẳng nhánh chính, không đẩy đè (force), không xoá nhánh từ xa qua push.
-# Nhánh chính = main/master hoặc $BASE_MAIN_BRANCH. stdin: `<ref cục bộ> <sha cục bộ> <ref đích> <sha đích>`.
+# Nhánh chính = main/master hoặc $BASELINE_MAIN_BRANCH. stdin: `<ref cục bộ> <sha cục bộ> <ref đích> <sha đích>`.
 set -euo pipefail
-main="${BASE_MAIN_BRANCH:-}"
+main="${BASELINE_MAIN_BRANCH:-}"
 zero=0000000000000000000000000000000000000000
 status=0
 while read -r _local_ref local_sha remote_ref remote_sha; do

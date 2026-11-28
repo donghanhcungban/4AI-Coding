@@ -48,11 +48,11 @@ class Jobs(unittest.TestCase):
 
     def test_override(self):
         import jobs
-        os.environ["BASE_JOBS"] = "7"
+        os.environ["BASELINE_JOBS"] = "7"
         try:
             self.assertEqual(jobs.compute(), 7)
         finally:
-            del os.environ["BASE_JOBS"]
+            del os.environ["BASELINE_JOBS"]
 
 
 if __name__ == "__main__":
