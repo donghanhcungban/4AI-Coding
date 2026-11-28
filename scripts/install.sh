@@ -7,7 +7,9 @@ dst="${1:?dùng: install.sh <thư-mục-dự-án> [--plan]}"; plan="${2:-}"
 [ -d "$dst" ] || { echo "không có thư mục $dst" >&2; exit 2; }
 case "$dst" in /*) ;; *) dst="./$dst";; esac
 dst="$(CDPATH='' cd -- "$dst" && pwd -P)"
-files=(AGENTS.md CLAUDE.md .gitattributes
+files=()
+while read -r -a group; do files+=("${group[@]}"); done <<'FILES'
+  AGENTS.md CLAUDE.md .gitattributes
   .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-compact.sh .claude/hooks/post-compact.sh .claude/context-policy.json
   .claude/agents/explore.md .claude/agents/executor.md .claude/agents/reviewer.md
   .claude/agents/researcher.md .claude/agents/executor-mech.md .claude/agents/executor-deep.md .claude/agents/reviewer-alt.md .claude/agents/acceptance-author.md
@@ -16,7 +18,8 @@ files=(AGENTS.md CLAUDE.md .gitattributes
   .claude/skills/gate/SKILL.md .claude/skills/incident/SKILL.md .claude/skills/upgrade/SKILL.md .claude/skills/migrate-db/SKILL.md
   git-hooks/commit-msg git-hooks/pre-push scripts/jobs.py scripts/context.py scripts/check_claude_hooks.py scripts/gate.sh .github/rulesets/main.json .github/PULL_REQUEST_TEMPLATE.md .github/workflows/ci.yml .github/workflows/pr-title.yml .github/workflows/secret-scan.yml .github/lint/requirements.txt .github/dependabot.yml
   docs/cai-dat.md docs/toi-uu-token.md docs/git-merge.md docs/dieu-phoi.md docs/phan-bo-tai-nguyen.md
-  docs/nguyen-tac.md docs/context-lifecycle.md docs/templates/PLAN.md docs/templates/SPEC.md docs/templates/POST-MORTEM.md docs/templates/RUNBOOK.md docs/adr/0000-mau.md)
+  docs/nguyen-tac.md docs/context-lifecycle.md docs/templates/PLAN.md docs/templates/SPEC.md docs/templates/POST-MORTEM.md docs/templates/RUNBOOK.md docs/adr/0000-mau.md
+FILES
 checker=scripts/check_claude_hooks.py
 if [ -e "$dst/$checker" ] || [ -L "$dst/$checker" ]; then
   if ! cmp -s "$src/$checker" "$dst/$checker"; then

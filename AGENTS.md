@@ -79,6 +79,7 @@ Chi tiết, cách áp dụng cho từng công cụ: `docs/context-lifecycle.md`.
 | Lint/cấu hình | `bash scripts/gate.sh lint` (ruff) · `bash scripts/gate.sh shell` · `bash scripts/gate.sh config` |
 | Cổng trước khi đẩy | `bash scripts/gate.sh` |
 | Coverage Python (repo nguồn Baseline) | `bash scripts/gate.sh coverage`, CI yêu cầu 100% dòng và nhánh |
+| Coverage dòng Bash và Git hooks (repo nguồn, Kcov) | `python3 .github/coverage/bash_report.py`, CI yêu cầu 100% |
 Dự án cài Baseline: thêm lệnh test/lint của dự án vào hàm `project_checks` trong `scripts/gate.sh`; không sửa CI riêng.
 Git hook: đối chiếu thư mục đang dùng và tích hợp theo hướng dẫn ở `docs/cai-dat.md`.
 

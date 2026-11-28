@@ -54,7 +54,7 @@ jobs:
 
   test:
     name: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,6 +70,13 @@ jobs:
           if grep -qsxF '# baseline-file: base-ai-coding' scripts/install.sh; then
             python -m pip install --disable-pip-version-check -r .github/coverage/requirements.txt
             bash scripts/gate.sh coverage
+          fi
+      - name: Coverage dòng Bash và Git hooks 100% (repo nguồn Baseline)
+        run: |
+          if grep -qsxF '# baseline-file: base-ai-coding' scripts/install.sh; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends kcov
+            python3 .github/coverage/bash_report.py
           fi
 
   # Required check của ruleset (cùng pr-title, gitleaks). Chạy cả khi job con đỏ/bị huỷ để không treo "Expected".

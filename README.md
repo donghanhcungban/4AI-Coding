@@ -27,7 +27,7 @@ bash /tmp/base-ai-coding/scripts/install.sh /đường/dẫn/dự-án --plan
 
 Bỏ `--plan` để chép thật, rồi làm theo [docs/cai-dat.md](docs/cai-dat.md). Phát triển chính repo này: `bash scripts/gate.sh`.
 
-CI ở repo nguồn yêu cầu coverage 100% dòng và nhánh cho mã Python trong `.claude/hooks/` và `scripts/`. Để đo cục bộ, cài `python3 -m pip install -r .github/coverage/requirements.txt`, rồi chạy `bash scripts/gate.sh coverage`.
+CI ở repo nguồn yêu cầu coverage 100% dòng và nhánh cho mã Python trong `.claude/hooks/` và `scripts/`. Để đo cục bộ, cài `python3 -m pip install -r .github/coverage/requirements.txt`, rồi chạy `bash scripts/gate.sh coverage`. CI cũng yêu cầu 100% dòng thực thi của Bash và Git hooks. Để đo cục bộ trên Linux, cài Kcov 43 và chạy `python3 .github/coverage/bash_report.py`.
 
 ## Nền tảng cho Claude Code / Claude Code foundation
 
