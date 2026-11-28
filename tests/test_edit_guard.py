@@ -10,8 +10,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUARD = os.path.join(ROOT, ".claude", "hooks", "pre-edit-guard.py")
 
 
-def run(root, path, **ti):
-    env = dict(os.environ, CLAUDE_PROJECT_DIR=root)
+def run(root, path, ask_on=True, **ti):
+    # Lớp hỏi tắt mặc định; các test logic "ask" bật nó lên để vẫn kiểm được luật.
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=root, BASELINE_EDIT_GUARD_ASK="1" if ask_on else "0")
     p = subprocess.run([sys.executable, "-I", "-B", GUARD], input=json.dumps({"tool_input": {"file_path": path, **ti}}),
                        capture_output=True, text=True, env=env)
     out = p.stdout.strip()
@@ -69,6 +70,12 @@ class EditGuard(unittest.TestCase):
         for rel in [".env.example", "app/.env.sample", ".env.template"]:
             with self.subTest(rel=rel):
                 self.assertIsNone(run(self.root, os.path.join(self.root, rel), content="K="))
+
+    def test_ask_layer_off_by_default_deny_stays(self):
+        t = self.write("tests/test_c.py", "def test_c():\n    assert 1\n")
+        self.assertIsNone(run(self.root, os.path.join(self.root, ".github/workflows/ci.yml"), ask_on=False, content="x"))
+        self.assertIsNone(run(self.root, t, ask_on=False, old_string="    assert 1", new_string="    pass"))
+        self.assertEqual(run(self.root, os.path.join(self.root, ".env"), ask_on=False, content="K=1"), "deny")
 
     def test_allow_normal_and_bad_payload(self):
         self.assertIsNone(run(self.root, os.path.join(self.root, "src/app.py"), content="print(1)"))

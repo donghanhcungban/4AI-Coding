@@ -4,12 +4,11 @@
 Exit 2 + stderr = chặn và báo lý do cho agent. Bị chặn là kết luận: không thử lệnh khác cho cùng hiệu ứng.
 Đây là lớp chặn theo mẫu chuỗi, không phải sandbox; hàng rào chính vẫn là permissions.deny và ruleset GitHub.
 
-Trước khi so khớp, nối dòng kết thúc bằng dấu gạch ngược, rồi bỏ phần VĂN BẢN chắc chắn không chạy — theo DANH SÁCH AN TOÀN, không đoán:
-  - thân heredoc của lệnh nhận dữ liệu (`git commit -F -`, `gh … --body-file -`, `cat > f`, `tee f`), không pipe,
-    và thân không bị thay thế lệnh (`<<'EOF'`, hoặc `<<EOF` không chứa `$(`/backtick);
-  - giá trị trong nháy sau cờ thông điệp (-m/--message/--body/--title…) và đối số echo/printf — CHỈ khi cả lệnh
-    không có đường chạy chữ (pipe, `$(`, backtick, eval, `sh -c`, xargs, watch…). Có → kiểm nguyên văn.
-Mục đích: `git commit -m "docs: cấm git push --force"` không bị chặn nhầm, mà không mở đường lách.
+Trước khi so khớp, nối dòng kết thúc bằng dấu gạch ngược. Chữ chỉ được bỏ khi CẢ lệnh là MỘT lệnh đơn ghi thông
+điệp (`git commit|tag`, `gh pr|issue|release create|edit|comment|review`), không nối/chuyển hướng/chạy lệnh khác
+(`;`, `&`, `|`, `>`, `<(`, `$(`, backtick, eval, `sh -c`…). Khi đó bỏ: giá trị trong nháy sau -m/--message/--body/
+--title…, và thân heredoc của `git commit -F -`/`gh … --body-file -` nếu heredoc là phần cuối và thân không bị thay
+thế lệnh. Mọi trường hợp khác kiểm NGUYÊN VĂN (chặn nhầm còn hơn lọt) — ghi file có chữ lệnh cấm thì dùng công cụ Write.
 """
 import json
 import re
@@ -17,13 +16,19 @@ import sys
 
 _Q = r"""(?:"(?:[^"\\]|\\.)*"|'[^']*')"""
 _MSG = re.compile(r"""(\s(?:-m|-t|-b|--message|--body|--title|--notes|--subject)(?:\s+|=))""" + _Q)
-_ECHO = re.compile(r"""(\b(?:echo|printf)\s+)((?:""" + _Q + r"""\s*)+)""")
 # Thân heredoc: <<EOF … EOF, <<'EOF', <<-EOF. group(1)=nháy quanh dấu kết thúc.
 _HEREDOC = re.compile(r"""<<-?\s*(['"]?)(\w+)\1[^\n]*\n.*?\n\s*\2\s*(?:\n|$)""", re.DOTALL)
-_HEREDOC_SAFE = re.compile(r"""^\s*(git\s+(commit|tag)\b.*\s-F\s*-|gh\s+\S+\s+\S+.*--body-file\s+-|"""
-                           r"""cat\s*>>?\s*[\w./-]+|tee\s+(-a\s+)?[\w./-]+)""")
+_HEREDOC_SAFE = re.compile(r"""^\s*(git\s+(commit|tag)\b.*\s-F\s*-|gh\s+\S+\s+\S+.*--body-file\s+-)""")
 _RUNS = re.compile(r"""\||\$\(|`|\beval\b|\b(exec|source|xargs|watch|env|nohup|timeout|ssh)\b|\b\w*sh\s+-\w*c""")
 _SUBST = re.compile(r"\$\(|`")
+# Lệnh được phép bỏ chữ: chỉ lệnh ghi thông điệp commit/tag/PR/issue/release.
+_MSG_CMD = re.compile(r"""^\s*(git\s+(commit|tag)|gh\s+(pr|issue|release)\s+(create|edit|comment|review))\b""")
+# Nối lệnh, chuyển hướng, process substitution, xuống dòng: có thì không bỏ chữ.
+_CHAIN = re.compile(r"""[;&\n>]|<\(""")
+
+# Đường dẫn file bí mật (mẫu .env.example/.sample/.template/.dist được phép).
+_SECRET = (r"""(\.env(\.(?!example\b|sample\b|template\b|dist\b)[\w-]+)?|[\w.-]*\.pem|[\w.-]*\.key|"""
+           r"""id_rsa|id_ed25519|\.netrc|\.npmrc|\.pypirc)""")
 
 # Trong một đoạn lệnh (không vượt ; & |).
 _S = r"[^;&|\n]*"
@@ -44,9 +49,14 @@ RULES = [
     (rf"\bmkfs\b|\bdd\s+{_S}of=/dev/", "lệnh phá huỷ thiết bị"),
     (rf"\b(curl|wget)\b{_S}\|\s*(sudo\s+)?(ba|z|da)?sh\b|\b(curl|wget)\b{_S}\|\s*(python[\d.]*|node|perl|ruby)\b",
      "không pipe nội dung mạng vào trình thông dịch"),
-    ((r"""\b(cat|less|more|head|tail|bat|base64|xxd|od|strings|scp|source)\b[^;&|\n]*(^|[\s/'"=])"""
-     r"""(\.env(\.(?!example\b|sample\b|template\b|dist\b)[\w-]+)?|[\w.-]*\.pem|[\w.-]*\.key|id_rsa|id_ed25519|\.netrc|\.npmrc|\.pypirc)(['"]|\s|$)"""),
+    ((r"""\b(cat|less|more|head|tail|bat|base64|xxd|od|hexdump|strings|scp|source|grep|rg|egrep|fgrep|awk|gawk|sed|cut|"""
+      r"""sort|uniq|nl|tac|rev|diff|cmp|python[\d.]*|node|perl|ruby|jq|yq|curl|wget|nc|tar|zip|gzip|openssl|gpg)\b"""
+      r"""[^;&|\n]*(^|[\s/'"=@<])"""
+      + _SECRET + r"""(['"]|\s|$)"""),
      "không đọc/chép file bí mật qua shell (permissions.deny đã cấm Read)"),
+    # cp/mv/rsync/ln: chặn khi file bí mật là NGUỒN (còn đối số theo sau); `cp .env.example .env` vẫn được.
+    ((r"""\b(cp|mv|rsync|ln|install)\b[^;&|\n]*(^|[\s/'"=])""" + _SECRET + r"""['"]?\s+\S"""),
+     "không chép/di chuyển file bí mật qua shell"),
 ]
 
 
@@ -61,14 +71,20 @@ def _heredoc(m: re.Match) -> str:
 
 
 def strip_text(cmd: str) -> str:
-    cmd = cmd.replace("\\\n", " ")  # nối dòng xuống bằng `\`
-    cmd = _HEREDOC.sub(_heredoc, cmd)
-    # Chuỗi trong nháy không có $(…)/backtick là chữ thuần: bỏ đi rồi mới tìm pipe/eval/sh -c ở phần còn lại.
-    outside = re.sub(_Q, lambda q: q.group(0) if _SUBST.search(q.group(0)) else '""', cmd.replace("<<HEREDOC\n", ""))
-    if _RUNS.search(outside):
-        return cmd  # có đường chạy chữ: kiểm nguyên văn phần còn lại
-    cmd = _MSG.sub(lambda m: m.group(1) + '""', cmd)
-    return _ECHO.sub(lambda m: m.group(1) + '"" ', cmd)
+    """Bỏ chữ CHỈ khi cả lệnh là MỘT lệnh đơn ghi thông điệp; mọi trường hợp khác trả nguyên văn."""
+    joined = cmd.replace("\\\n", " ")  # nối dòng xuống bằng `\`
+    body_free = _HEREDOC.sub(_heredoc, joined).rstrip()
+    if body_free.endswith("<<HEREDOC"):
+        body_free = body_free[: -len("<<HEREDOC")]  # heredoc an toàn phải là phần cuối, sau nó không còn lệnh
+    elif "<<HEREDOC" in body_free:
+        return joined
+    if not _MSG_CMD.match(body_free):
+        return joined
+    # Chuỗi trong nháy không có $(…)/backtick là chữ thuần; phần còn lại không được nối/chuyển/chạy lệnh khác.
+    outside = re.sub(_Q, lambda q: q.group(0) if _SUBST.search(q.group(0)) else '""', body_free)
+    if _CHAIN.search(outside) or _RUNS.search(outside):
+        return joined
+    return _MSG.sub(lambda m: m.group(1) + '""', body_free)
 
 
 def check(cmd: str):

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse(Edit|Write|MultiEdit|NotebookEdit): chống "làm cổng xanh bằng cách nới cấu hình" và ghi bí mật.
 
-  deny: ghi file bí mật (.env*, *.pem, *.key, secrets/, .npmrc, .pypirc, .netrc, .envrc, id_rsa*).
-  ask : sửa file cấu hình cổng/CI/quyền (workflow, ruleset, settings/hook của harness, lint/type/coverage config);
+  deny: ghi file bí mật (.env*, *.pem, *.key, secrets/, .npmrc, .pypirc, .netrc, .envrc, id_rsa*). LUÔN bật.
+  ask : (TẮT mặc định; bật bằng env BASELINE_EDIT_GUARD_ASK=1) sửa file cấu hình cổng/CI/quyền (workflow, ruleset, settings/hook của harness, lint/type/coverage config);
         sửa migration ĐÃ TỒN TẠI (migration đã áp thì tạo migration mới); sửa test đã có theo hướng làm yếu
         (thêm skip/xfail/only hoặc bớt assert).
 Chỉ thư viện chuẩn; lỗi payload → cho qua (fail-open). Đường dẫn được chuẩn hoá (./, .., symlink).
@@ -27,6 +27,8 @@ ASSERT = re.compile(r"\bassert\w*\b|\bexpect\(|\.should\b|\bt\.(Error|Fatal)")
 
 
 def decide(kind, reason):
+    if kind == "ask" and os.environ.get("BASELINE_EDIT_GUARD_ASK") != "1":
+        sys.exit(0)  # lớp hỏi TẮT mặc định (quyết định người dùng 2026-11-28); deny bí mật vẫn luôn chạy
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": kind,
                                              "permissionDecisionReason": reason}}, ensure_ascii=False))
     sys.exit(0)
