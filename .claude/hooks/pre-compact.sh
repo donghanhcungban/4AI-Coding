@@ -12,4 +12,9 @@ if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
   echo "Nhánh: $(git -C "$root" rev-parse --abbrev-ref HEAD 2>/dev/null) · SHA: $(git -C "$root" rev-parse --short HEAD 2>/dev/null)"
   git -C "$root" status --porcelain 2>/dev/null | head -20 | sed 's/^/chưa commit: /'
 fi
+# Flush checkpoint nhẹ (chỉ trường tự dò từ git, gộp lên checkpoint trước) + ghi sự kiện. Ngoài Git, không commit; lỗi thì bỏ qua.
+if [ -f "$root/scripts/context.py" ]; then
+  python3 -I -B "$root/scripts/context.py" checkpoint write --trigger context_pressure --quiet </dev/null >/dev/null 2>&1
+  python3 -I -B "$root/scripts/context.py" record compact-pre </dev/null >/dev/null 2>&1
+fi
 exit 0

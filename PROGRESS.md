@@ -1,9 +1,9 @@
 # PROGRESS.md — Base-AI-Coding
 
-> Cập nhật: 2026-11-28 · Nhánh: main
+> Cập nhật: 2026-11-28 · Nhánh: seeker/optimistic-cray-vg4qfx
 
 ## Đang làm
-- Không có việc dở. Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#13 (trừ #1 đóng); #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
+- Vòng đời context (UACM-lite) trên nhánh `seeker/optimistic-cray-vg4qfx`: đã đẩy, chưa mở PR (chờ người dùng yêu cầu). Trước đó: Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#13 (trừ #1 đóng); #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
 
 ## Tiếp theo
 1. Khi có PR Dependabot nâng ruff (đã xong #11): luật mặc định đổi theo phiên bản — CI `lint` đỏ thì sửa lỗi mới trong cùng PR, không tắt luật.
@@ -21,6 +21,7 @@
 - 2026-11-28 `gate.sh` test chỉ chạy `BASELINE_TESTS`; maxTurns bắt buộc ở repo nguồn, dự án đích (có `.baseline-installed`) chỉ cảnh báo. File Baseline nhận diện bằng đúng dòng `# baseline-file: base-ai-coding`; file trùng tên của dự án đích bị bỏ qua (có in ⚠). Fail-closed (review #12): mặc định luật chặt (file Baseline thiếu dòng đánh dấu = đỏ); chỉ dự án đích có `.baseline-installed` (do `install.sh` ghi) mới được nới. Xoá dòng đánh dấu ở repo nguồn không tắt được kiểm. Giới hạn còn lại: thêm `.baseline-installed` ở nguồn + xoá dấu ở cả bốn `tests/test_*.py` thì cổng xanh (chỉ còn ⚠) — phải thêm file ở gốc repo nên reviewer chú ý mọi PR thêm file này hoặc xoá dòng đánh dấu.
 - 2026-11-28 `gate.sh` shell/lint chỉ kiểm file của Baseline (script của dự án đích kiểm ở `project_checks`); `install.sh` không cài hook khi đã có `core.hooksPath` (kể cả rỗng: git 2.43 vẫn coi là đặt, trỏ `./`).
 - 2026-11-28 Luật bí mật của guard bỏ qua token chỉ nêu tên: PATTERN đầu của grep/rg và giá trị LOẠI TRỪ (`--exclude`, `--exclude-dir`, glob `!x` của rg), chỉ với grep/rg/tar/rsync. `--include`/`--glob` dương chọn file để đọc nên vẫn chặn. Có `\`, `$`, `{}`, `()`, `<>`, backtick, dấu tách trong nháy, hoặc `RIPGREP_CONFIG_PATH`/`GREP_OPTIONS` → so nguyên văn. Heredoc đưa vào trình thông dịch vẫn không kiểm được nội dung — `permissions.deny` mới là hàng rào chính.
+- 2026-11-28 (người dùng yêu cầu) UACM-lite thay vì UACM đầy đủ: repo mẫu không có Agent Desktop/X-Working nên chỉ làm phần kiểm chứng được — `scripts/context.py` (stdlib, JSON không YAML), checkpoint ngoài Git (`.baseline-state/` tự ignore), observe-only, không adapter App Server/SDK. Luật tối thiểu bắt buộc cho mọi AI coding ở `AGENTS.md` §6b (không phụ thuộc hook). `PostCompact` đã xác minh trên code.claude.com/docs/en/hooks (không chặn được, matcher manual/auto).
 - 2026-11-28 (người dùng xác nhận) Mặc định cho phép mọi lệnh Bash, chỉ chặn lệnh cấm (`permissions.deny` + guard); cài sang dự án đích giữ nguyên mặc định này (đã nêu ở `docs/cai-dat.md`).
 
 ## Bàn giao phiên
