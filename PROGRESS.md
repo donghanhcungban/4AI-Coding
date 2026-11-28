@@ -3,6 +3,7 @@
 > Cập nhật: 2026-11-28 · Nhánh: main
 
 ## Đang làm
+- Sửa pre-push để nhận OID rỗng của Git SHA-1 và SHA-256. Kiểm bằng push tới bare repo tạm.
 - Đo coverage dòng cho toàn bộ Bash và Git hooks bằng Kcov. CI yêu cầu đủ 100%.
 - Khôi phục ngưỡng CI 100% coverage dòng và nhánh Python trên main, gồm trình kiểm hook Claude từ #25 và công cụ context.
 - PR #25 triển khai [đặc tả tích hợp Baseline](docs/specs/tich-hop-baseline.md) cho đăng ký hook Claude, Git hooks riêng và các check PR đa nhánh.
