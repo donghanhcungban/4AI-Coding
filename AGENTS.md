@@ -21,8 +21,8 @@
 ## 3. Tiết kiệm token, giữ chất lượng (mọi AI coding; chi tiết + bằng chứng: `docs/toi-uu-token.md`)
 Đo bằng chi phí trên **task hoàn thành đúng**. Không cắt test, review rủi ro cao, hay việc đọc file trước khi sửa.
 - **Kiểm bằng lệnh** (test/lint) sau mỗi thay đổi, đọc đúng dòng lỗi; không bắt model đọc lại toàn bộ để tự rà.
-- **Kẹt thì dừng**: 3 lần sửa cùng lỗi vẫn đỏ → ghi giả thuyết đã loại vào `PROGRESS.md`, đổi cách hoặc hỏi người.
-- **Effort thấp/vừa trước**, chỉ tăng sau thất bại đã kiểm chứng; không mặc định mức cao nhất.
+- **Kẹt thì dừng**: 3 lần sửa cùng lỗi vẫn đỏ → dừng vá, ghi giả thuyết đã loại vào `PROGRESS.md`, ghi ≥ 2 phương án cho người quyết hoặc giao `executor-deep` (`/debug`).
+- **Effort thấp trước**, chỉ tăng sau thất bại đã kiểm chứng; không mặc định mức cao nhất.
 - Không `cat` file > 300 dòng hay output lệnh > 40 dòng: lọc bằng `grep`/`jq`/script rồi đọc 20–40 dòng.
 - Task không liên quan → phiên mới hoặc `/clear`; trạng thái lưu ở `PROGRESS.md`, không giữ trong đầu.
 - Tra cứu nhiều file → subagent `explore`; việc nhỏ tự làm (subagent nạp lại toàn bộ chỉ dẫn, tốn hơn).
