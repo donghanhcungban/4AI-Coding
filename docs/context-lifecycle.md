@@ -75,7 +75,7 @@ Slack, JWT, `user:pass@` trong URL). Trong văn bản (kể cả tiền tố `DB
 chỉ che khi giá trị giống bí mật: có số ≥ 6, ≥ 16 ký tự, chữ hoa không ở đầu + chữ thường ≥ 8, hoặc có ký hiệu `@#$%^&*+\|~` ≥ 6. Giữ
 nguyên: từ viết hoa chữ đầu (`Required`), URL `scheme://` + tên miền có dấu chấm hoặc `localhost` (`x://hunter2abc` vẫn bị che), đường dẫn ngắn không số. Vẫn bị che (chấp nhận, nghiêng về an toàn):
 đường dẫn có số ≥ 6 ký tự, camelCase ≥ 8 (`token: getAccessToken`). Vẫn lọt: `password: supersecret` (khoảng trắng, chữ thường < 16). Che bí mật là lưới an toàn, không phải giấy phép đưa bí mật vào checkpoint.
-Gộp: object gộp theo khoá; **list bị thay nguyên** (gửi `merged_prs` thì gửi đủ danh sách). Phần tử list chỉ được là chuỗi/số/bool/null — object lồng bị từ chối (exit 2); checkpoint cũ (hoặc sửa tay) lỡ chứa object lồng trong list hay trường sai kiểu thì phần tử đó bị bỏ / trường về giá trị mẫu khi ghi lần sau (ghi sự kiện `checkpoint_scrubbed`), không chặn ghi.
+Gộp: object gộp theo khoá; **list bị thay nguyên** (gửi `merged_prs` thì gửi đủ danh sách). Phần tử list chỉ được là chuỗi/số/bool/null — object lồng bị từ chối (exit 2); checkpoint cũ (hoặc sửa tay) lỡ chứa object lồng trong list, trường sai kiểu hay giá trị không hợp lệ (trigger/confidence lạ, `confidence` khác `unknown` mà thiếu số đo, số âm, `schema_version` cũ hơn, `state_revision` không phải số nguyên ≥ 0) thì phần tử đó bị bỏ / trường về giá trị mẫu; `schema_version` **mới hơn** bản đang chạy thì dừng (exit 2), không hạ phiên bản — khi ghi lần sau (ghi sự kiện `checkpoint_scrubbed`), không chặn ghi.
 
 ## 5. Triển khai theo pha
 1. **Observe-only (hiện tại)**: `decide` chỉ khuyến nghị, `enforce` luôn `false`; agent vẫn checkpoint theo §6b.

@@ -26,7 +26,7 @@ Ghim head đảm bảo không merge nhầm commit mới đẩy sau khi đã ki�
 | CI xanh ở head | ✔ | ✔ | ✔ |
 | Tự rà diff | ✔ | ✔ | ✔ |
 | Review 1 lần ở đúng head | — | nên có (bỏ qua thì ghi 🟢 "chưa review" vào `DEBT.md`) | **bắt buộc**, người rà mạnh hơn người viết |
-| Người duyệt | máy/bạn | máy/bạn | nên là người |
+| Người merge | agent tự merge khi đạt | agent tự merge khi đạt | agent tự merge khi đạt (người muốn chặn: review REQUEST CHANGES hoặc ruleset bắt duyệt) |
 
 - **Thấp**: không đường nhạy cảm, ≤ 150 dòng, một gói, có test.
 - **Trung bình**: đổi cổng/CI, phụ thuộc, container, > 150 dòng, nhiều gói, đổi code không đổi test.

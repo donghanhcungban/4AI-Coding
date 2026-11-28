@@ -240,6 +240,55 @@ class State(unittest.TestCase):
         bad = {"ci": {"evidence_refs": "x"}}  # đầu vào mới sai kiểu vẫn fail-closed
         self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps(bad)).returncode, 2)
 
+    def test_legacy_invalid_values_in_old_checkpoint_do_not_block_writes(self):  # review #21 🟡1 🟢2
+        bad_prev = [("git", "last_merge_sha", 123), ("context", "active_tokens", "10"), ("context", "usable_tokens", -1),
+                    ("context", "confidence", "bogus"), ("context", "confidence", "exact"), (None, "trigger", "bogus"),
+                    (None, "schema_version", True), (None, "schema_version", 0), (None, "state_revision", "7"),
+                    (None, "state_revision", True), (None, "state_revision", -5), ("git", "worktree_dirty", "yes"),
+                    ("intent", None, "x")]
+        for sect, key, val in bad_prev:
+            with self.subTest(field=f"{sect}.{key}", val=val):
+                shutil.rmtree(self.env["BASELINE_STATE_DIR"], ignore_errors=True)
+                self.assertEqual(self.run_cli("checkpoint", "write", "--quiet").returncode, 0)
+                path = os.path.join(self.env["BASELINE_STATE_DIR"], "checkpoint.json")
+                cp = json.loads(self.read("checkpoint.json"))
+                if key is None:
+                    cp[sect] = val
+                elif sect is None:
+                    cp[key] = val
+                else:
+                    cp[sect][key] = val
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(cp, f)
+                p = self.run_cli("checkpoint", "write", "--quiet")
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertEqual(self.run_cli("checkpoint", "validate", path).returncode, 0)
+                self.assertIn('"$.' + (sect if key is None else key if sect is None else f"{sect}.{key}") + '"',
+                              self.read("events.jsonl"))
+                if key == "state_revision":  # "7"/True/-5 không phải revision hợp lệ: coi như 0 → ghi ra 1
+                    self.assertEqual(json.loads(self.read("checkpoint.json"))["state_revision"], 1)
+        cp = json.loads(self.read("checkpoint.json"))  # thứ tự: số đo sai bị đặt lại TRƯỚC khi xét confidence
+        cp["context"].update({"active_tokens": 5, "usable_tokens": -1, "confidence": "exact"})
+        with open(os.path.join(self.env["BASELINE_STATE_DIR"], "checkpoint.json"), "w", encoding="utf-8") as f:
+            json.dump(cp, f)
+        self.assertEqual(self.run_cli("checkpoint", "write", "--quiet").returncode, 0)
+        self.assertEqual(json.loads(self.read("checkpoint.json"))["context"]["confidence"], "unknown")
+        # schema mới hơn bản đang chạy: fail-closed, không hạ phiên bản âm thầm (review #22 🟡)
+        cp = json.loads(self.read("checkpoint.json"))
+        cp["schema_version"] = 99
+        with open(os.path.join(self.env["BASELINE_STATE_DIR"], "checkpoint.json"), "w", encoding="utf-8") as f:
+            json.dump(cp, f)
+        self.assertEqual(self.run_cli("checkpoint", "write", "--quiet").returncode, 2)
+        self.assertEqual(json.loads(self.read("checkpoint.json"))["schema_version"], 99)
+        cp = json.loads(self.read("checkpoint.json"))
+        cp["schema_version"] = True  # validate (đọc file) phải phân biệt bool với số nguyên
+        bad = os.path.join(self.tmp.name, "bad.json")
+        with open(bad, "w", encoding="utf-8") as f:
+            json.dump(cp, f)
+        self.assertNotEqual(self.run_cli("checkpoint", "validate", bad).returncode, 0)
+        self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-",  # đầu vào mới vẫn fail-closed
+                                      stdin=json.dumps({"context": {"confidence": "bogus"}})).returncode, 2)
+
     def test_plain_word_passwords_redacted_in_assignment_form(self):  # review 5bc1baf 🟢2
         leak = ["password=CorrectHorse", "password=supersecret", "token:hunter", '"password": "supersecret"',
                 "password: CorrectHorse", "secret: p@ssw0", "api_key=abcd"]
@@ -262,8 +311,9 @@ class State(unittest.TestCase):
 
     def test_flags_scheme_urls_and_quoted_secrets(self):  # review #17 vòng 2 + #19
         keep = ["use_token=false", "SKIP_TOKEN=true", '{"token":null,"a":1}', 'secret="none"',
-                "token: https://github.com/x"]  # 'password: "x, see "docs"' bị che lố: chấp nhận, không đổi lấy lọt
+                "token: https://github.com/x", "token: http://localhost:8080"]  # 'password: "x, see "docs"' bị che lố: chấp nhận, không đổi lấy lọt
         leak = {"password: P@ss://word1": "P@ss://word1", "password: x://hunter2abc": "hunter2abc",
+                "password: https://localhostX9abc": "localhostX9abc", "password: https://x.y/Abc9def": "Abc9def",
                 'password: "nonesuch': "nonesuch", "token = 'truestory": "truestory", 'token="abc,def" và tiếp': "abc,def",
                 "DB_PASSWORD=falsehood9": "falsehood9", "password=falsehood": "falsehood", 'password="nonesuch': "nonesuch",
                 'Set password="my secret pass".': "secret pass", '<user password="my secret pass"/>': "secret pass",
