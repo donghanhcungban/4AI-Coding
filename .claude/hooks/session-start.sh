@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# baseline-file: base-ai-coding
 # SessionStart: nạp 4 mục của PROGRESS.md (tối đa 8 KB) để phiên sau "tiếp tục" đúng chỗ. Chỉ đọc, fail-open.
 root="${CLAUDE_PROJECT_DIR:-.}"
 [ -f "$root/PROGRESS.md" ] || exit 0

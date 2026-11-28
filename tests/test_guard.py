@@ -1,3 +1,4 @@
+# baseline-file: base-ai-coding
 """Kiểm hook guard và jobs.py. Chạy: python3 -m unittest discover -s tests"""
 import importlib.util
 import json

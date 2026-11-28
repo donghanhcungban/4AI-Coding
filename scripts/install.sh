@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# baseline-file: base-ai-coding
 # Cài Base-AI-Coding vào một dự án: chép-nếu-chưa-có, không ghi đè. Dùng: install.sh <dự-án> [--plan]
 set -euo pipefail
 src="$(cd "$(dirname "$0")/.." && pwd)"

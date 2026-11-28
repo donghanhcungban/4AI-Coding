@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# baseline-file: base-ai-coding
 # PreCompact: stdout (exit 0) là chỉ dẫn cho bản tóm tắt nén — bảo toàn đúng những thứ cần để làm tiếp.
 # LUÔN exit 0 và không in quyết định chặn (exit 2 / "decision":"block" sẽ chặn nén, phiên kẹt vì context đầy).
 root="${CLAUDE_PROJECT_DIR:-.}"

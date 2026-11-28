@@ -1,3 +1,4 @@
+# baseline-file: base-ai-coding
 """Kiểm pre-edit-guard.py. Chạy: python3 -m unittest discover -s tests"""
 import json
 import os

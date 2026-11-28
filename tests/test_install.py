@@ -1,3 +1,4 @@
+# baseline-file: base-ai-coding
 """Smoke test scripts/install.sh: cài vào dự án trống, cổng của dự án đích phải xanh. Chạy: python3 -m unittest discover -s tests"""
 import os
 import re
@@ -76,6 +77,13 @@ class Install(unittest.TestCase):
         self.assertIn("tests/test_guard.py", scripts)
         self.assertTrue(scripts)
         self.assertEqual(sorted(set(scripts) - set(listed)), [])
+        # gate.sh chỉ kiểm file có dòng đánh dấu → mọi file Baseline phải mang nó, không thì bị bỏ qua âm thầm.
+        unmarked = []
+        for t in scripts:
+            with open(os.path.join(ROOT, t), encoding="utf-8") as f:
+                if "baseline-file: base-ai-coding" not in f.read():
+                    unmarked.append(t)
+        self.assertEqual(unmarked, [])
 
     def test_plan_writes_nothing(self):
         p = sh(BASH, INSTALL, self.dst, "--plan")
@@ -101,6 +109,11 @@ class Install(unittest.TestCase):
         os.makedirs(os.path.join(self.dst, "tests"))
         with open(os.path.join(self.dst, "tests", "test_app.py"), "w", encoding="utf-8") as f:
             f.write("def test_x():\n    assert 1\n")
+        # File trùng tên với file của Baseline nhưng là của dự án đích (không có dòng đánh dấu) → bỏ qua.
+        with open(os.path.join(self.dst, "tests", "test_install.py"), "w", encoding="utf-8") as f:
+            f.write("def test_x():\n    assert 1\n")
+        with open(os.path.join(self.dst, "scripts", "install.sh"), "w", encoding="utf-8") as f:
+            f.write("if then  # cú pháp sai, không +x: không phải việc của Baseline\n")
         with open(os.path.join(self.dst, ".claude", "agents", "mine.md"), "w", encoding="utf-8") as f:
             f.write("---\nname: mine\ndescription: agent riêng\n---\nviệc riêng\n")
         g = sh(BASH, "scripts/gate.sh", cwd=self.dst)
