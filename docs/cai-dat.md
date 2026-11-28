@@ -9,10 +9,16 @@ Script **chép nếu chưa có** (không ghi đè file sẵn có): `AGENTS.md`, 
 
 ## Sau khi cài
 1. Thêm lệnh test/lint của dự án vào hàm `project_checks` trong `scripts/gate.sh` (CI gọi đúng script này) và cập nhật mục **Lệnh** trong `AGENTS.md`. Các phần `shell`/`lint`/`test` sẵn có chỉ kiểm file của Baseline (nhận diện bằng dòng `# baseline-file: base-ai-coding`; luật nới chỉ áp dụng khi có `.baseline-installed` do `install.sh` ghi — đừng xoá file này) — `tests/`, script và agent riêng của dự án không bị đụng, kể cả file trùng tên như `scripts/install.sh` (agent thiếu `maxTurns` chỉ bị cảnh báo).
-2. Mỗi bản clone: `git config core.hooksPath git-hooks` (hook dùng chung, có phiên bản).
+2. Kiểm tra hook Git theo hướng dẫn bên dưới và chạy `bash scripts/gate.sh config` để xác nhận đăng ký Claude Code cấp repo.
 3. GitHub: mở một PR để CI chạy; khi `quality`, `pr-title`, `gitleaks` đều xanh thì import `.github/rulesets/main.json` (Settings → Rules) — import trước khi có check sẽ chặn mọi PR. **Tắt** "Allow auto-merge", chỉ bật squash merge; bật secret scanning + push protection.
 4. Chế độ quyền: `.claude/settings.json` **cho phép mọi lệnh Bash và thao tác file không hỏi**; hàng rào còn lại là `permissions.deny`, hook `pre-bash-guard` (lệnh không đảo ngược, đọc/chép bí mật) và `pre-edit-guard` (ghi file bí mật) — guard là lớp chặn theo mẫu chuỗi, không phải sandbox. Muốn được hỏi trước: bỏ `"Bash"` khỏi `permissions.allow` và/hoặc bật `BASELINE_EDIT_GUARD_ASK=1`. Phiên tự hành chọn **Auto** (`claude --permission-mode auto`); việc lớn bắt đầu ở Plan Mode.
 5. Thử: mở phiên mới, hook SessionStart phải in 4 mục PROGRESS.
+
+## Tích hợp hook vào dự án hiện hữu
+
+- **Claude Code.** Nếu installer giữ `.claude/settings.json`, đối chiếu các mục được báo với file cùng tên trong repo nguồn. Thêm từng đăng ký vào sự kiện và matcher tương ứng, giữ các mục hiện có. Với wrapper tùy biến, kiểm tra thủ công script được gọi và hành vi trong một phiên Claude. Chạy lại `bash scripts/gate.sh config` để xem phần còn thiếu. `--plan` dự báo các file sẽ chép và giữ nguyên đích.
+- **Git.** Chạy `git config --show-origin --get core.hooksPath` và `git rev-parse --git-path hooks` để xác định cơ chế đang dùng. Nếu đã có hook riêng, tích hợp các bước Baseline vào thư mục hoặc trình quản lý hiện tại. Hook `commit-msg` nhận đường dẫn file thông điệp qua đối số đầu tiên. Hook `pre-push` nhận đối số của Git và danh sách ref qua stdin. Khi gọi nhiều hook `pre-push`, lưu stdin một lần và cung cấp lại toàn bộ dữ liệu cho từng hook. Dừng khi bất kỳ hook nào trả lỗi. Sau khi đối chiếu các hook đang hoạt động, có thể chủ động chuyển toàn bộ sang thư mục quản lý trong repo bằng `git config --local core.hooksPath git-hooks`.
+- **CI.** Đối với bản cài có workflow riêng, áp dụng thay đổi trigger `pull_request` trong `ci.yml`, `pr-title.yml` và `secret-scan.yml` để nhận PR vào mọi nhánh đích. Trên PR vào nhánh mặc định, dùng `gh pr checks <số-PR>` xác minh cả `quality`, `pr-title` và `gitleaks` trước khi nhập ruleset. Với Git hook ở repo dùng tên như `trunk`, đặt `BASELINE_MAIN_BRANCH=trunk` trong môi trường chạy hook.
 
 ## Yêu cầu
 bash, git, python3 ≥ 3.10 (chỉ thư viện chuẩn), `gh` cho thao tác PR; ruff (tuỳ chọn ở máy, bắt buộc ở CI — phiên bản ghim ở `.github/lint/requirements.txt`, Dependabot nâng).

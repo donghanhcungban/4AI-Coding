@@ -6,7 +6,7 @@ Cảm ơn bạn đã quan tâm đến Base-AI-Coding! / Thanks for your interest
 
 1. Tìm hoặc tạo [issue](../../issues) mô tả thay đổi. / Find or open an issue first.
 2. Fork repo và tạo nhánh ngắn theo loại thay đổi: `git checkout -b feat/ten-ngan` (`fix/…`, `docs/…`).
-3. Bật hook một lần: `git config core.hooksPath git-hooks`. Commit nhỏ theo [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…). / Small Conventional Commits.
+3. Tích hợp Git hook theo [hướng dẫn cài đặt](docs/cai-dat.md#tích-hợp-hook-vào-dự-án-hiện-hữu). Commit nhỏ theo [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…). / Small Conventional Commits.
 4. Chạy cổng trước khi đẩy: `bash scripts/gate.sh` (giống CI). / Run the local gate (same as CI).
 5. Mở Pull Request (nháp) vào `main`, điền mẫu PR; merge bằng squash. / Open a draft PR against `main`; squash merge.
 

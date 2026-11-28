@@ -1,5 +1,6 @@
 # baseline-file: base-ai-coding
 """Smoke test scripts/install.sh: cài vào dự án trống, cổng của dự án đích phải xanh. Chạy: python3 -m unittest discover -s tests"""
+import json
 import os
 import re
 import shlex
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL = os.path.join(ROOT, "scripts", "install.sh")
@@ -43,6 +45,123 @@ class Install(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("bỏ qua hook", p.stdout)
         self.assertEqual(os.listdir(shared), [])
+
+    def test_existing_git_hook_runs_after_install(self):
+        for path in ("", "custom-hooks"):
+            with self.subTest(path=path):
+                self.assertEqual(sh("git", "config", "core.hooksPath", path, cwd=self.dst).returncode, 0)
+                hook_dir = Path(self.dst) / path
+                hook_dir.mkdir(exist_ok=True)
+                hook = hook_dir / "pre-commit"
+                hook.write_text("#!/bin/sh\ntouch ran-pre-commit\n", encoding="utf-8")
+                hook.chmod(0o755)
+                before = sh("git", "config", "--show-origin", "--get", "core.hooksPath", cwd=self.dst)
+                p = sh(BASH, INSTALL, self.dst)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertIn("Tích hợp commit-msg và pre-push", p.stdout)
+                after = sh("git", "config", "--show-origin", "--get", "core.hooksPath", cwd=self.dst)
+                self.assertEqual(before.stdout, after.stdout)
+                if path:
+                    commit = sh("git", "-c", "user.name=Test", "-c", "user.email=test@example.test",
+                                "commit", "--allow-empty", "-m", "test: kiểm hook", cwd=self.dst)
+                    self.assertEqual(commit.returncode, 0, commit.stderr)
+                    self.assertTrue((Path(self.dst) / "ran-pre-commit").is_file())
+
+    def test_existing_default_hook_is_preserved(self):
+        hooks = Path(self.dst) / ".git/hooks"
+        existing = hooks / "commit-msg"
+        existing.write_bytes(b"#!/bin/sh\nexit 0\n")
+        existing.chmod(0o751)
+        before = existing.stat().st_mode
+        first = sh(BASH, INSTALL, self.dst)
+        again = sh(BASH, INSTALL, self.dst)
+        self.assertEqual((first.returncode, again.returncode), (0, 0), first.stderr + again.stderr)
+        self.assertIn("đã cài hook: pre-push", first.stdout)
+        self.assertNotIn("đã cài hook:", again.stdout)
+        self.assertEqual(existing.read_bytes(), b"#!/bin/sh\nexit 0\n")
+        self.assertEqual(existing.stat().st_mode, before)
+        commit = sh("git", "-c", "user.name=Test", "-c", "user.email=test@example.test",
+                    "commit", "--allow-empty", "-m", "test: kiểm hook", cwd=self.dst)
+        self.assertEqual(commit.returncode, 0, commit.stderr)
+
+    def test_claude_settings_preserved_and_missing_hooks_reported(self):
+        settings = Path(self.dst) / ".claude/settings.json"
+        settings.parent.mkdir()
+        contents = b'{"env":{"PROJECT":"test"}}\n'
+        settings.write_bytes(contents)
+        settings.chmod(0o640)
+        plan = sh(BASH, INSTALL, self.dst, "--plan")
+        self.assertEqual(plan.returncode, 0, plan.stderr)
+        self.assertIn("sẽ chép: .claude/hooks/post-compact.sh", plan.stdout)
+        self.assertIn("PostCompact", plan.stderr)
+        self.assertEqual(sorted(os.listdir(self.dst)), [".claude", ".git"])
+        for _ in range(2):
+            p = sh(BASH, INSTALL, self.dst)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertEqual(p.stderr.count("cần đối chiếu đăng ký"), 5)
+        self.assertEqual(settings.read_bytes(), contents)
+        self.assertEqual(settings.stat().st_mode & 0o777, 0o640)
+        g = sh(BASH, "scripts/gate.sh", "config", cwd=self.dst)
+        self.assertEqual(g.returncode, 0, g.stdout + g.stderr)
+        self.assertEqual(g.stderr.count("cần đối chiếu đăng ký"), 5)
+        settings.write_text("invalid JSON", encoding="utf-8")
+        g = sh(BASH, "scripts/gate.sh", "config", cwd=self.dst)
+        self.assertEqual(g.returncode, 1, g.stdout + g.stderr)
+
+    def test_strict_hook_check_and_equivalent_commands(self):
+        self.assertEqual(sh(BASH, INSTALL, self.dst).returncode, 0)
+        settings = Path(self.dst) / ".claude/settings.json"
+        original = settings.read_text(encoding="utf-8")
+        script = Path(self.dst) / ".claude/hooks/post-compact.sh"
+        checker = ("python3", "scripts/check_claude_hooks.py", ".", "--strict")
+        for event, change, expected in (
+            ("SessionStart", lambda h: h.pop("SessionStart"), "SessionStart"),
+            ("wrong event", lambda h: h.update(Other=h.pop("PreCompact")), "PreCompact"),
+            ("matcher", lambda h: h["PreToolUse"][1].update(matcher="Edit"), "pre-edit-guard.py"),
+            ("wrong command", lambda h: h["PreToolUse"][0]["hooks"][0].update(command="echo wrapper"), "pre-bash-guard.py"),
+        ):
+            with self.subTest(event=event):
+                data = json.loads(original)
+                change(data["hooks"])
+                settings.write_text(json.dumps(data), encoding="utf-8")
+                p = sh(*checker, cwd=self.dst)
+                self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+                self.assertIn(expected, p.stderr)
+        data = json.loads(original)
+        group = data["hooks"]["PreToolUse"][1]
+        group["matcher"] = "NotebookEdit|MultiEdit|Write|Edit"
+        group["hooks"][0]["command"] = group["hooks"][0]["command"].replace("python3 ", "'python3'   ").replace('}/', '}"/').removesuffix('"')
+        group["hooks"].append({"type": "command", "command": "echo extra"})
+        settings.write_text(json.dumps(data), encoding="utf-8")
+        p = sh(*checker, cwd=self.dst)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        script.unlink()
+        p = sh(*checker, cwd=self.dst)
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("post-compact.sh: thiếu script", p.stderr)
+
+    def test_pr_workflows_match_ruleset_for_any_target(self):
+        root = Path(ROOT) / ".github"
+        checks = {}
+        for name, check in (("ci", "quality"), ("pr-title", "pr-title"), ("secret-scan", "gitleaks")):
+            text = (root / "workflows" / f"{name}.yml").read_text(encoding="utf-8")
+            events = text.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
+            pr = re.search(r"(?m)^  pull_request:[^\n]*(?:\n    [^\n]*)*", events)
+            self.assertIsNotNone(pr)
+            self.assertNotIn("branches", pr.group(0))
+            self.assertRegex(text, rf"(?m)^    name: {check}$")
+            checks[check] = name
+            if name != "pr-title":
+                self.assertIn("  push:\n    branches: [main]", events)
+            else:
+                self.assertIn("edited", pr.group(0))
+            if name == "secret-scan":
+                self.assertIn("  schedule:", events)
+        rules = json.loads((root / "rulesets/main.json").read_text(encoding="utf-8"))
+        self.assertIn("~DEFAULT_BRANCH", rules["conditions"]["ref_name"]["include"])
+        required = next(r["parameters"]["required_status_checks"] for r in rules["rules"]
+                        if r["type"] == "required_status_checks")
+        self.assertEqual({rule["context"] for rule in required}, set(checks))
 
     def test_keeps_existing_dependabot_yaml(self):
         """Dự án đã có .github/dependabot.yaml → không chép thêm dependabot.yml (hai cấu hình song song)."""
@@ -153,6 +272,7 @@ class Install(unittest.TestCase):
             f.write("---\nname: mine\ndescription: agent riêng\n---\nviệc riêng\n")
         g = sh(BASH, "scripts/gate.sh", cwd=self.dst)
         self.assertEqual(g.returncode, 0, g.stdout + g.stderr)
+        self.assertIn("đủ 5 đăng ký", g.stdout)
         self.assertIn("mine.md: agent thiếu maxTurns", g.stdout)
         again = sh(BASH, INSTALL, self.dst)
         self.assertEqual(again.returncode, 0, again.stderr)
