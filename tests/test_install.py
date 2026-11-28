@@ -67,11 +67,13 @@ class Install(unittest.TestCase):
         self.assertEqual(sorted(set(need) - set(listed)), [])
 
     def test_gate_covers_every_baseline_script(self):
-        """Mọi script Baseline có trong repo phải nằm trong BASELINE_SH/BASELINE_PY của gate.sh."""
-        listed = sh(BASH, "-c", 'eval "$(grep -E "^BASELINE_(SH|PY)=" scripts/gate.sh)"; '
-                    'printf "%s\\n" "${BASELINE_SH[@]}" "${BASELINE_PY[@]}"', cwd=ROOT).stdout.split()
-        tracked = sh("git", "ls-files", ".claude/hooks", "scripts", "git-hooks", cwd=ROOT, env=dict(os.environ)).stdout.split()
+        """Mọi script/test Baseline có trong repo phải nằm trong BASELINE_SH/PY/TESTS của gate.sh (không bị bỏ qua)."""
+        listed = sh(BASH, "-c", 'eval "$(grep -E "^BASELINE_(SH|PY|TESTS)=" scripts/gate.sh)"; '
+                    'printf "%s\\n" "${BASELINE_SH[@]}" "${BASELINE_PY[@]}" "${BASELINE_TESTS[@]}"', cwd=ROOT).stdout.split()
+        tracked = sh("git", "ls-files", ".claude/hooks", "scripts", "git-hooks", "tests", cwd=ROOT,
+                     env=dict(os.environ)).stdout.split()
         scripts = [t for t in tracked if t.startswith("git-hooks/") or t.endswith((".sh", ".py"))]
+        self.assertIn("tests/test_guard.py", scripts)
         self.assertTrue(scripts)
         self.assertEqual(sorted(set(scripts) - set(listed)), [])
 
@@ -95,8 +97,15 @@ class Install(unittest.TestCase):
             f.write("import os\n")
         with open(os.path.join(self.dst, "scripts", "deploy.sh"), "w", encoding="utf-8") as f:
             f.write("echo không +x, không phải việc của Baseline\n")
+        # tests/ kiểu pytest/jest và agent riêng thiếu maxTurns của dự án đích không làm đỏ cổng Baseline.
+        os.makedirs(os.path.join(self.dst, "tests"))
+        with open(os.path.join(self.dst, "tests", "test_app.py"), "w", encoding="utf-8") as f:
+            f.write("def test_x():\n    assert 1\n")
+        with open(os.path.join(self.dst, ".claude", "agents", "mine.md"), "w", encoding="utf-8") as f:
+            f.write("---\nname: mine\ndescription: agent riêng\n---\nviệc riêng\n")
         g = sh(BASH, "scripts/gate.sh", cwd=self.dst)
         self.assertEqual(g.returncode, 0, g.stdout + g.stderr)
+        self.assertIn("mine.md: agent thiếu maxTurns", g.stdout)
         again = sh(BASH, INSTALL, self.dst)
         self.assertEqual(again.returncode, 0, again.stderr)
         self.assertNotIn("chép       :", again.stdout)
