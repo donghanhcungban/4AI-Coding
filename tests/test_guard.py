@@ -47,6 +47,12 @@ class GuardBlocks(unittest.TestCase):
             "source .env", "ls && git push --force origin x", "bash -c \"git push --force origin x\"",
             "bash <<'EOF'\ngit push --force origin x\nEOF", "cat <<EOF | sh\ngit push --force origin x\nEOF",
             'git commit -m "$(git push --force origin x)"', 'echo "`git push --force origin x`"',
+            # review PR #2 @a250c72: chữ echo/printf bị chạy, nối dòng, heredoc vào shell khác
+            "echo 'git push --force origin x' | bash", "printf 'git push -f origin x\\n' | sh",
+            "bash -c \"$(echo 'git push --force origin x')\"", "eval \"$(printf 'git push -f origin x')\"",
+            "echo \"$(git push -f origin x)\" 'a'", "git push origin x \\\n  --force", "git commit -m x \\\n --no-verify",
+            "$SHELL <<EOF\ngit push --force origin x\nEOF", "ksh <<'EOF'\ngit push -f origin x\nEOF",
+            "watch -t 'git push -f origin x'", "git commit -F - <<EOF\n$(git push -f origin x)\nEOF",
         ]:
             with self.subTest(cmd=cmd):
                 self.assertEqual(run_guard(cmd), 2)

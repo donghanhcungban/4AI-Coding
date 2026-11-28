@@ -39,7 +39,8 @@ for f in sorted(glob.glob(".claude/agents/*.md") + glob.glob(".claude/skills/*/S
 sys.exit(bad)
 PY
   step "config: tệp được nhắc trong AGENTS.md/CLAUDE.md phải tồn tại"
-  for ref in $(grep -ohE '`(docs|scripts|\.claude|\.github)/[^`* ]+`' AGENTS.md CLAUDE.md | tr -d '`' | sort -u); do
+  # Bỏ chỗ giữ chỗ (<…>) và hậu tố :dòng.
+  for ref in $(grep -ohE '`(docs|scripts|\.claude|\.github)/[^`*< ]+`' AGENTS.md CLAUDE.md | tr -d '`' | sed -E 's/:[0-9]+$//' | sort -u); do
     [ -e "$ref" ] || bad "tham chiếu chết: $ref"
   done
 }
