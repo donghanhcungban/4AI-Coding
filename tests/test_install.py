@@ -1,5 +1,7 @@
 """Smoke test scripts/install.sh: cài vào dự án trống, cổng của dự án đích phải xanh. Chạy: python3 -m unittest discover -s tests"""
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -41,12 +43,22 @@ class Install(unittest.TestCase):
         self.assertIn("bỏ qua hook", p.stdout)
         self.assertEqual(os.listdir(shared), [])
 
+    def test_keeps_existing_dependabot_yaml(self):
+        """Dự án đã có .github/dependabot.yaml → không chép thêm dependabot.yml (hai cấu hình song song)."""
+        os.makedirs(os.path.join(self.dst, ".github"))
+        with open(os.path.join(self.dst, ".github", "dependabot.yaml"), "w", encoding="utf-8") as f:
+            f.write("version: 2\nupdates: []\n")
+        p = sh(BASH, INSTALL, self.dst)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertFalse(os.path.exists(os.path.join(self.dst, ".github", "dependabot.yml")))
+
     def test_install_list_complete_and_exists(self):
         """Danh sách files của install.sh: mọi mục có thật; đủ mọi script Baseline (trừ chính install.sh)."""
-        out = sh(BASH, "-c", 'eval "$(sed -n "/^files=(/,/)$/p" scripts/install.sh)"; printf "%s\\n" "${files[@]}"',
-                 cwd=ROOT)
-        listed = out.stdout.split()
-        self.assertIn("AGENTS.md", listed, out.stderr)
+        with open(INSTALL, encoding="utf-8") as f:
+            m = re.search(r"^files=\((.*?)\)$", f.read(), re.DOTALL | re.MULTILINE)  # đọc tĩnh, không eval script
+        self.assertIsNotNone(m)
+        listed = shlex.split(m.group(1))
+        self.assertIn("AGENTS.md", listed)
         self.assertEqual([f for f in listed if not os.path.exists(os.path.join(ROOT, f))], [])
         tracked = sh("git", "ls-files", ".claude/hooks", "scripts", "git-hooks", ".github", cwd=ROOT,
                      env=dict(os.environ)).stdout.split()

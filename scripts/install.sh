@@ -17,6 +17,9 @@ files=(AGENTS.md CLAUDE.md .gitattributes
   docs/nguyen-tac.md docs/templates/PLAN.md docs/templates/SPEC.md docs/templates/POST-MORTEM.md docs/templates/RUNBOOK.md docs/adr/0000-mau.md)
 for f in "${files[@]}"; do
   if [ -e "$dst/$f" ]; then echo "giữ nguyên : $f"; continue; fi
+  if [ "$f" = .github/dependabot.yml ] && [ -e "$dst/.github/dependabot.yaml" ]; then
+    echo "giữ nguyên : .github/dependabot.yaml (không chép $f)"; continue
+  fi
   echo "chép       : $f"
   [ "$plan" = "--plan" ] && continue
   mkdir -p "$(dirname "$dst/$f")"; cp -p "$src/$f" "$dst/$f"
