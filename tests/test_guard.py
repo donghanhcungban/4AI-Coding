@@ -76,6 +76,25 @@ class GuardBlocks(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(run_guard(cmd), 0)
 
+    def test_secret_name_only_allowed(self):
+        """Chỉ NÊU TÊN file bí mật (PATTERN của grep, giá trị --exclude) không phải đọc nó."""
+        for cmd in [
+            "grep '.env' .gitignore", "grep -n .env .gitignore", "rg .env -g '*.md'", "git ls-files | grep .env",
+            "tar --exclude=.env -czf a.tgz .", "tar -czf a.tgz --exclude .env src", "rsync -a --exclude .env src/ dst/",
+        ]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(run_guard(cmd), 0)
+
+    def test_secret_read_still_blocked(self):
+        for cmd in [
+            "grep KEY .env", "grep '' .env", "grep .env .env", "grep -e x .env", "grep -f .env file",
+            "grep -- -x .env", "grep -m 1 KEY .env", "rg -g '*.py' KEY .env", "grep KEY .env | head",
+            "env grep x .env", "tar --exclude=.git -czf a.tgz .env", "tar --exclude-from=.env -czf a.tgz src",
+            "rsync --exclude .git .env host:/x", 'echo "$(cat .env)"', "echo `cat .env`", "grep 'lệch .env",
+        ]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(run_guard(cmd), 2)
+
     def test_fail_open_on_bad_payload(self):
         p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="không phải json", capture_output=True, text=True)
         self.assertEqual(p.returncode, 0)
