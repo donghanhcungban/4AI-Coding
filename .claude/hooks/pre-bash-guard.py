@@ -107,6 +107,7 @@ _ARG_OPTS = {
            "--type-not", "--glob", "--iglob", "--encoding", "--replace", "--threads", "--max-columns"},
 }
 _SEG = re.compile(r"""([;&|\n]+)""")
+_NO_NAMES = re.compile(r"""[\\$`{}()]|>&|<&|&>""")
 _QUOTED_SEP = re.compile(r"""(?:"(?:[^"\\]|\\.)*"|'[^']*')""")
 
 
@@ -155,8 +156,9 @@ def _names_only(seg: str) -> str:
 
 
 def names_only(code: str) -> str:
-    # `\` (thoát ký tự/nối dòng) hoặc dấu tách nằm trong nháy làm phép tách thô sai → giữ nguyên văn.
-    if "\\" in code or any(_SEG.search(q.group(0)) for q in _QUOTED_SEP.finditer(code)):
+    # `\`, mở rộng của shell ($, {…}, backtick, (…)), chuyển hướng `>&`/`<&`/`&>`, hoặc dấu tách nằm trong nháy
+    # làm phép tách/đoán token sai → giữ nguyên văn.
+    if _NO_NAMES.search(code) or any(_SEG.search(q.group(0)) for q in _QUOTED_SEP.finditer(code)):
         return code
     parts = _SEG.split(code)
     return "".join(p if _SEG.fullmatch(p) else _names_only(p) for p in parts)
@@ -164,8 +166,8 @@ def names_only(code: str) -> str:
 
 def check(cmd: str):
     code = strip_text(cmd)
-    # Luật bí mật so trên 2 bản: nguyên văn và bản thay chuỗi trong nháy bằng Q (dấu | ; & trong nháy không cắt đoạn).
-    secret_codes = (names_only(code), names_only(_QUOTED_SEP.sub("Q", code)))
+    # Luật bí mật so trên 2 bản: nguyên văn, và bản thay chuỗi nháy bằng Q + bỏ `>&`/`<&`/`&>` (không cắt đoạn).
+    secret_codes = (names_only(code), re.sub(r">&|<&|&>", " ", names_only(_QUOTED_SEP.sub("Q", code))))
     for n, (pattern, reason) in enumerate(RULES):
         targets = secret_codes if n >= len(RULES) - 2 else (code,)
         if any(re.search(pattern, t) for t in targets):

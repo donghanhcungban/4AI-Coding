@@ -96,6 +96,9 @@ class GuardBlocks(unittest.TestCase):
             "grep -r --include=.env KEY .", "rg -uu -g .env KEY", "rsync -a --include .env --exclude '*' ./ h:/x",
             "python3 x.py --exclude .env", "grep -eKEY .env", "grep -iex .env", "grep --regex=K .env",
             "grep -fpats .env", "grep -T KEY .env", "grep --color KEY .env", "cat x\\|grep .env", "cat 'a|b' .env",
+            # Mở rộng của shell / chuyển hướng có & làm rối token.
+            "cat >&grep .env", "grep -{i,eKEY} .env", "E=eKEY; grep -$E .env", "grep -$'e'KEY .env",
+            "cat ${x:-|grep .env }", "cat <&3 .env",
         ]:
             with self.subTest(cmd=cmd):
                 self.assertEqual(run_guard(cmd), 2)
