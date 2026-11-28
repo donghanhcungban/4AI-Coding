@@ -7,10 +7,14 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 ### Thêm
 - Nền tảng Baseline: AGENTS/CLAUDE, hook SessionStart/PreToolUse/PreCompact, subagent, skill, mẫu tài liệu, ADR.
 - CI: `quality` (qua `scripts/gate.sh`), `pr-title`, `gitleaks`; Dependabot cho GitHub Actions.
-- `scripts/gate.sh`: một cổng dùng chung cho cục bộ và CI.
+- `scripts/gate.sh`: một cổng dùng chung cho cục bộ và CI; phần `lint` chạy ruff (CI ghim 0.16.9).
+- Test tự động cho `git-hooks/commit-msg`.
 
 ### Sửa
 - `pre-bash-guard`: chặn refspec `+x`/`refs/heads/main`, `commit -n`, `-c core.hooksPath`, `reset --hard`,
   `clean -f`, curl|python, đọc `.env` qua shell; không chặn nhầm chữ trong `-m "…"`/heredoc/echo.
+- `pre-bash-guard`: luật bí mật không chặn lệnh chỉ nêu tên file (PATTERN của grep, `--exclude=`);
+  vá `$(cat .env)`/backtick.
+- `commit-msg`: thiếu python3 vẫn kiểm độ dài; đầu ra đếm lạ thì chặn.
 - `pre-edit-guard`: kiểm MultiEdit và Write ghi đè file test; cho phép `.env.example`.
 - `install.sh`: chép docs cốt lõi, `gate.sh`, `git-hooks/`; tạo PROGRESS trống; CI ở dự án đích không còn đỏ.

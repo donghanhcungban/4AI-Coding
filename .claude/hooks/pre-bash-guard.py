@@ -9,9 +9,12 @@ Trước khi so khớp, nối dòng kết thúc bằng dấu gạch ngược. Ch
 (`;`, `&`, `|`, `>`, `<(`, `$(`, backtick, eval, `sh -c`…). Khi đó bỏ: giá trị trong nháy sau -m/--message/--body/
 --title…, và thân heredoc của `git commit -F -`/`gh … --body-file -` nếu heredoc là phần cuối và thân không bị thay
 thế lệnh. Mọi trường hợp khác kiểm NGUYÊN VĂN (chặn nhầm còn hơn lọt) — ghi file có chữ lệnh cấm thì dùng công cụ Write.
+Riêng luật đọc/chép bí mật bỏ qua token chỉ nêu tên file (PATTERN của grep/rg, giá trị --exclude/--include/--glob).
 """
 import json
+import os
 import re
+import shlex
 import sys
 
 _Q = r"""(?:"(?:[^"\\]|\\.)*"|'[^']*')"""
@@ -52,7 +55,7 @@ RULES = [
     ((r"""\b(cat|less|more|head|tail|bat|base64|xxd|od|hexdump|strings|scp|source|grep|rg|egrep|fgrep|awk|gawk|sed|cut|"""
       r"""sort|uniq|nl|tac|rev|diff|cmp|python[\d.]*|node|perl|ruby|jq|yq|curl|wget|nc|tar|zip|gzip|openssl|gpg)\b"""
       r"""[^;&|\n]*(^|[\s/'"=@<])"""
-      + _SECRET + r"""(['"]|\s|$)"""),
+      + _SECRET + r"""(['"`);&|<>]|\s|$)"""),
      "không đọc/chép file bí mật qua shell (permissions.deny đã cấm Read)"),
     # cp/mv/rsync/ln: chặn khi file bí mật là NGUỒN (còn đối số theo sau); `cp .env.example .env` vẫn được.
     ((r"""\b(cp|mv|rsync|ln|install)\b[^;&|\n]*(^|[\s/'"=])""" + _SECRET + r"""['"]?\s+\S"""),
@@ -87,10 +90,87 @@ def strip_text(cmd: str) -> str:
     return _MSG.sub(lambda m: m.group(1) + '""', body_free)
 
 
+# Luật bí mật (2 luật cuối) được so trên bản đã bỏ các token CHỈ NÊU TÊN file, không đọc nó:
+# giá trị LOẠI TRỪ (--exclude/--exclude-dir; glob `!x` của rg) và PATTERN đầu tiên của grep/rg.
+# Chỉ áp cho lệnh đã biết ngữ nghĩa; --include/--glob dương CHỌN file để đọc nên KHÔNG bỏ.
+# Nghi ngờ thì giữ nguyên văn (chặn nhầm còn hơn lọt).
+_GREP = {"grep", "egrep", "fgrep", "rg"}
+_EXCL_CMDS = _GREP | {"tar", "bsdtar", "gtar", "rsync"}
+_EXCL_OPTS = ("--exclude", "--exclude-dir")
+# Có -e/-f (kể cả gộp: -ie, -eKEY, -fFILE) hoặc --regexp/--file (kể cả viết tắt --reg, --fil) → PATTERN không ở vị trí.
+_PAT_GIVEN = re.compile(r"^(-[A-Za-z0-9]*[ef]|--(r|re|reg|rege|regex|regexp|f|fi|fil|file)(=|$))")
+# Tuỳ chọn ngắn CÓ đối số tách rời — riêng từng công cụ (GNU grep: -T là cờ, không nhận đối số).
+_ARG_OPTS = {
+    "grep": {"-A", "-B", "-C", "-D", "-d", "-m", "--context", "--max-count", "--binary-files", "--devices",
+             "--directories", "--label", "--exclude", "--exclude-dir", "--include", "--exclude-from"},
+    "rg": {"-A", "-B", "-C", "-E", "-g", "-j", "-M", "-m", "-r", "-t", "-T", "--context", "--max-count", "--type",
+           "--type-not", "--glob", "--iglob", "--encoding", "--replace", "--threads", "--max-columns"},
+}
+_SEG = re.compile(r"""([;&|\n]+)""")
+_NO_NAMES = re.compile(r"""[\\$`{}()<>]""")  # có chuyển hướng/mở rộng → không đoán token
+_QUOTED_SEP = re.compile(r"""(?:"(?:[^"\\]|\\.)*"|'[^']*')""")
+
+
+def _names_only(seg: str) -> str:
+    try:
+        toks = shlex.split(seg)
+    except ValueError:
+        return seg  # nháy lệch: giữ nguyên văn
+    cmd = os.path.basename(toks[0]) if toks else ""
+    if cmd not in _EXCL_CMDS:
+        return seg
+    kind = "rg" if cmd == "rg" else "grep"
+    out, i = [], 0
+    pattern_done = cmd not in _GREP or any(_PAT_GIVEN.match(t) for t in toks[1:])
+    while i < len(toks):
+        t = toks[i]
+        if t.startswith(tuple(o + "=" for o in _EXCL_OPTS)) or (
+                cmd == "rg" and re.match(r"^--(i?glob)=!", t)):
+            i += 1
+            continue
+        if (t in _EXCL_OPTS or (cmd == "rg" and t in {"-g", "--glob", "--iglob"})) and i + 1 < len(toks) and (
+                t in _EXCL_OPTS or toks[i + 1].startswith("!")):
+            i += 2
+            continue
+        if not pattern_done and i > 0:
+            if t == "--":
+                out.append(t)
+                if i + 1 < len(toks):
+                    out.append("PATTERN")
+                    i += 1
+                pattern_done = True
+                i += 1
+                continue
+            if t in _ARG_OPTS[kind]:
+                out += toks[i:i + 2]
+                i += 2
+                continue
+            if not t.startswith("-"):
+                out.append("PATTERN")
+                pattern_done = True
+                i += 1
+                continue
+        out.append(t)
+        i += 1
+    return f" {shlex.join(out)} "  # giữ ranh giới token với | ; & kế bên
+
+
+def names_only(code: str) -> str:
+    # `\`, mở rộng của shell ($, {…}, backtick, (…)), mọi chuyển hướng `<`/`>`, hoặc dấu tách nằm trong nháy
+    # làm phép tách/đoán token sai → giữ nguyên văn.
+    if _NO_NAMES.search(code) or any(_SEG.search(q.group(0)) for q in _QUOTED_SEP.finditer(code)):
+        return code
+    parts = _SEG.split(code)
+    return "".join(p if _SEG.fullmatch(p) else _names_only(p) for p in parts)
+
+
 def check(cmd: str):
     code = strip_text(cmd)
-    for pattern, reason in RULES:
-        if re.search(pattern, code):
+    # Luật bí mật so trên 2 bản: nguyên văn, và bản thay chuỗi nháy bằng Q + bỏ `>&`/`<&`/`&>` (không cắt đoạn).
+    secret_codes = (names_only(code), re.sub(r">&|<&|&>", " ", names_only(_QUOTED_SEP.sub("Q", code))))
+    for n, (pattern, reason) in enumerate(RULES):
+        targets = secret_codes if n >= len(RULES) - 2 else (code,)
+        if any(re.search(pattern, t) for t in targets):
             return reason
     return None
 
@@ -98,7 +178,7 @@ def check(cmd: str):
 def main() -> int:
     try:
         cmd = json.load(sys.stdin).get("tool_input", {}).get("command", "")
-    except Exception:
+    except Exception:  # noqa: BLE001 -- fail-open có chủ đích: payload lạ không được chặn agent
         return 0
     if not isinstance(cmd, str):
         return 0

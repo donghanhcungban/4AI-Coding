@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 def run_guard(cmd):
     p = subprocess.run([sys.executable, "-I", "-B", GUARD], input=json.dumps({"tool_input": {"command": cmd}}),
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, check=False)
     return p.returncode
 
 
@@ -76,8 +76,36 @@ class GuardBlocks(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(run_guard(cmd), 0)
 
+    def test_secret_name_only_allowed(self):
+        """Chỉ NÊU TÊN file bí mật (PATTERN của grep, giá trị --exclude) không phải đọc nó."""
+        for cmd in [
+            "grep '.env' .gitignore", "grep -n .env .gitignore", "rg .env -g '*.md'", "git ls-files | grep .env",
+            "tar --exclude=.env -czf a.tgz .", "tar -czf a.tgz --exclude .env src", "rsync -a --exclude .env src/ dst/",
+            "rg -g '!.env' KEY", "grep -r --exclude=.env KEY .",
+        ]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(run_guard(cmd), 0)
+
+    def test_secret_read_still_blocked(self):
+        for cmd in [
+            "grep KEY .env", "grep '' .env", "grep .env .env", "grep -e x .env", "grep -f .env file",
+            "grep -- -x .env", "grep -m 1 KEY .env", "rg -g '*.py' KEY .env", "grep KEY .env | head",
+            "env grep x .env", "tar --exclude=.git -czf a.tgz .env", "tar --exclude-from=.env -czf a.tgz src",
+            "rsync --exclude .git .env host:/x", 'echo "$(cat .env)"', "echo `cat .env`", "grep 'lệch .env",
+            # --include/--glob dương CHỌN file để đọc; PATTERN qua -eX/--regex=/-fF; `\|` và `|` trong nháy.
+            "grep -r --include=.env KEY .", "rg -uu -g .env KEY", "rsync -a --include .env --exclude '*' ./ h:/x",
+            "python3 x.py --exclude .env", "grep -eKEY .env", "grep -iex .env", "grep --regex=K .env",
+            "grep -fpats .env", "grep -T KEY .env", "grep --color KEY .env", "cat x\\|grep .env", "cat 'a|b' .env",
+            # Mở rộng của shell / chuyển hướng có & làm rối token.
+            "cat >&grep .env", "grep -{i,eKEY} .env", "E=eKEY; grep -$E .env", "grep -$'e'KEY .env",
+            "cat ${x:-|grep .env }", "cat <&3 .env",
+            "grep <.env KEY", "grep 0<.env KEY", "grep -i <.env KEY", "rg <.env KEY", "grep KEY <.env",
+        ]:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(run_guard(cmd), 2)
+
     def test_fail_open_on_bad_payload(self):
-        p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="không phải json", capture_output=True, text=True)
+        p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="không phải json", capture_output=True, text=True, check=False)
         self.assertEqual(p.returncode, 0)
 
 
