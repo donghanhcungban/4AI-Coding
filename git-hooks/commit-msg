@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# base4claude-git-hook v1 — commit-msg: Conventional Commits, subject ≤ 100 ký tự.
+# 4ai-coding-git-hook v1 — commit-msg: Conventional Commits, subject ≤ 100 ký tự.
 set -euo pipefail
 subject=$(head -n1 "$1")
 case "$subject" in Merge\ *|Revert\ *|fixup!*|squash!*) exit 0;; esac
@@ -7,6 +7,7 @@ re='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/
 if ! printf '%s' "$subject" | grep -Eq "$re"; then
   echo "✗ commit-msg: cần dạng 'type(scope): mô tả' (feat|fix|docs|refactor|test|chore|ci…)" >&2; exit 1
 fi
-if [ "$(printf '%s' "$subject" | wc -m)" -gt 100 ]; then
+# Đếm KÝ TỰ bằng python3 (wc -m dưới locale POSIX/C đếm byte → tiếng Việt có dấu bị tính dài gấp rưỡi).
+if [ "$(python3 -c 'import sys; print(len(sys.argv[1]))' "$subject")" -gt 100 ]; then
   echo "✗ commit-msg: subject > 100 ký tự" >&2; exit 1
 fi

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Cổng chất lượng — MỘT nguồn cho cả cục bộ và CI (.github/workflows/ci.yml gọi đúng lệnh này).
+# Dùng: bash scripts/gate.sh [shell|config|test|all]   (mặc định all). Exit ≠ 0 nếu có phần đỏ.
+# Dự án cài Baseline: thêm lệnh test/lint của dự án vào hàm project_checks bên dưới.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+fail=0
+step() { echo "── $*"; }
+bad() { echo "✗ $*" >&2; fail=1; }
+
+shell_checks() {
+  step "shell: bash -n cho hook, script, git hook"
+  for f in .claude/hooks/*.sh scripts/*.sh git-hooks/*; do
+    [ -f "$f" ] || continue
+    bash -n "$f" || bad "cú pháp bash: $f"
+  done
+  for f in .claude/hooks/*.sh .claude/hooks/*.py scripts/*.sh scripts/*.py git-hooks/*; do
+    [ -f "$f" ] && [ ! -x "$f" ] && bad "thiếu quyền chạy (chmod +x): $f"
+  done
+}
+
+config_checks() {
+  step "config: JSON hợp lệ, giới hạn kích thước, frontmatter agent/skill"
+  for f in .claude/settings.json .github/rulesets/*.json; do
+    [ -f "$f" ] || continue
+    python3 -c "import json,sys; json.load(open(sys.argv[1], encoding='utf-8'))" "$f" || bad "JSON lỗi: $f"
+  done
+  [ "$(wc -l < AGENTS.md)" -le 200 ] || bad "AGENTS.md > 200 dòng"
+  [ "$(wc -c < PROGRESS.md)" -le 8192 ] || bad "PROGRESS.md > 8 KB"
+  python3 - <<'PY' || fail=1
+import glob, re, sys
+bad = 0
+for f in sorted(glob.glob(".claude/agents/*.md") + glob.glob(".claude/skills/*/SKILL.md")):
+    m = re.match(r"---\n(.*?)\n---\n", open(f, encoding="utf-8").read(), re.DOTALL)
+    if not m or not re.search(r"^name:", m.group(1), re.M) or not re.search(r"^description:", m.group(1), re.M):
+        print(f"✗ {f}: thiếu name/description", file=sys.stderr); bad = 1
+    elif "/agents/" in f and not re.search(r"^maxTurns:", m.group(1), re.M):
+        print(f"✗ {f}: agent thiếu maxTurns", file=sys.stderr); bad = 1
+sys.exit(bad)
+PY
+  step "config: tệp được nhắc trong AGENTS.md/CLAUDE.md phải tồn tại"
+  # Bỏ chỗ giữ chỗ (<…>) và hậu tố :dòng.
+  for ref in $(grep -ohE '`(docs|scripts|\.claude|\.github)/[^`*< ]+`' AGENTS.md CLAUDE.md | tr -d '`' | sed -E 's/:[0-9]+$//' | sort -u); do
+    [ -e "$ref" ] || bad "tham chiếu chết: $ref"
+  done
+}
+
+test_checks() {
+  step "test: unittest (guard, edit-guard, jobs.py)"
+  if [ -d tests ]; then python3 -m unittest discover -s tests || bad "unittest đỏ"; else echo "(không có tests/)"; fi
+}
+
+project_checks() {
+  :  # Dự án thật: thêm lệnh test/lint ở đây, ví dụ `npm test` hoặc `pytest -q`.
+}
+
+case "${1:-all}" in
+  shell) shell_checks ;;
+  config) config_checks ;;
+  test) test_checks; project_checks ;;
+  all) shell_checks; config_checks; test_checks; project_checks ;;
+  *) echo "dùng: gate.sh [shell|config|test|all]" >&2; exit 2 ;;
+esac
+[ "$fail" = 0 ] && echo "✓ gate xanh" || echo "✗ gate đỏ" >&2
+exit "$fail"

@@ -6,3 +6,7 @@ __pycache__/
 .DS_Store
 .idea/
 .vscode/
+# Cấu hình cá nhân của Claude Code (không commit)
+.claude/settings.local.json
+CLAUDE.local.md
+.venv/

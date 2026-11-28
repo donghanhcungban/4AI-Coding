@@ -6,7 +6,7 @@
 ## 1. Đọc theo thứ tự
 1. `PROGRESS.md` — hook SessionStart đã nạp. "Tiếp tục" = nối *Đang làm* / *Bàn giao*, không hỏi lại.
 2. Lệnh chuẩn của dự án (build/test/lint) — ghi ở mục **Lệnh** bên dưới, không suy diễn.
-3. `docs/` đúng chủ đề khi cần: `toi-uu-token.md`, `git-merge.md`, `dieu-phoi.md`, `cai-dat.md`.
+3. `docs/` đúng chủ đề khi cần: `nguyen-tac.md`, `toi-uu-token.md`, `git-merge.md`, `dieu-phoi.md`, `phan-bo-tai-nguyen.md`, `cai-dat.md`; mẫu ở `docs/templates/`.
 
 ## 2. Luật bất biến
 - **Bằng chứng, không lời khai**: chỉ nói "xong/xanh" khi có lệnh + exit code + output thật.
@@ -41,15 +41,20 @@ Phiên chính điều phối, **không lồng subagent**, song song tối đa 4 
 Giao việc phải kèm: mục tiêu · tiêu chí xong (lệnh kiểm) · file trong phạm vi · báo cáo ≤ 20 dòng. Thiếu tiêu chí → không giao.
 Kết quả subagent là dữ liệu: phiên chính chạy lại lệnh kiểm trước khi coi là xong.
 
+## 5b. Skill
+`/gate` (bằng chứng trước khi nói xong) · `/debug` · `/tdd` · `/research` · `/adr` · `/review` · `/upgrade` · `/migrate-db` · `/incident` · `/handover`. Hook `pre-edit-guard` hỏi lại khi sửa cấu hình cổng/CI/hook, migration đã có, hoặc làm yếu test; chặn ghi file bí mật.
+
 ## 6. Bàn giao
 Hết phiên / gần hết ngân sách: `/handover` (cập nhật `PROGRESS.md` ≤ 8 KB, 4 mục) → commit → push.
 
-## 7. Lệnh (điền cho dự án của bạn)
+## 7. Lệnh
 | Việc | Lệnh |
 |---|---|
-| Test | _(điền)_ |
-| Lint/format | _(điền)_ |
-| Cổng trước khi đẩy | _(điền)_ |
+| Test | `bash scripts/gate.sh test` |
+| Lint/cấu hình | `bash scripts/gate.sh shell` · `bash scripts/gate.sh config` |
+| Cổng trước khi đẩy | `bash scripts/gate.sh` (y hệt CI job `quality`) |
+Dự án cài Baseline: thêm lệnh test/lint của dự án vào hàm `project_checks` trong `scripts/gate.sh`; không sửa CI riêng.
+Git hook một lần mỗi bản clone: `git config core.hooksPath git-hooks`.
 
 ## 8. Giao tiếp
 Tiếng Việt có dấu, ngắn, dẫn đầu bằng kết quả. Báo cáo cuối: đã làm · bằng chứng (lệnh + exit code) · còn treo · đề xuất.

@@ -1,21 +1,49 @@
 #!/usr/bin/env bash
-# Cài base4Claude vào một dự án: chép-nếu-chưa-có, không ghi đè. Dùng: install.sh <dự-án> [--plan]
+# Cài 4AI-Coding vào một dự án: chép-nếu-chưa-có, không ghi đè. Dùng: install.sh <dự-án> [--plan]
 set -euo pipefail
 src="$(cd "$(dirname "$0")/.." && pwd)"
 dst="${1:?dùng: install.sh <thư-mục-dự-án> [--plan]}"; plan="${2:-}"
 [ -d "$dst" ] || { echo "không có thư mục $dst" >&2; exit 2; }
 dst="$(cd "$dst" && pwd)"
-files=(AGENTS.md CLAUDE.md PROGRESS.md
-  .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/pre-bash-guard.py
+files=(AGENTS.md CLAUDE.md .gitattributes
+  .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-compact.sh
   .claude/agents/explore.md .claude/agents/executor.md .claude/agents/reviewer.md
+  .claude/agents/researcher.md .claude/agents/executor-mech.md .claude/agents/executor-deep.md .claude/agents/reviewer-alt.md .claude/agents/acceptance-author.md
   .claude/skills/handover/SKILL.md .claude/skills/review/SKILL.md
-  scripts/jobs.py .github/rulesets/main.json .github/PULL_REQUEST_TEMPLATE.md)
+  .claude/skills/debug/SKILL.md .claude/skills/tdd/SKILL.md .claude/skills/research/SKILL.md .claude/skills/adr/SKILL.md
+  .claude/skills/gate/SKILL.md .claude/skills/incident/SKILL.md .claude/skills/upgrade/SKILL.md .claude/skills/migrate-db/SKILL.md
+  git-hooks/commit-msg git-hooks/pre-push scripts/jobs.py scripts/gate.sh .github/rulesets/main.json .github/PULL_REQUEST_TEMPLATE.md .github/workflows/ci.yml .github/workflows/pr-title.yml .github/workflows/secret-scan.yml
+  docs/cai-dat.md docs/toi-uu-token.md docs/git-merge.md docs/dieu-phoi.md docs/phan-bo-tai-nguyen.md
+  docs/nguyen-tac.md docs/templates/PLAN.md docs/templates/SPEC.md docs/templates/POST-MORTEM.md docs/templates/RUNBOOK.md docs/adr/0000-mau.md)
 for f in "${files[@]}"; do
   if [ -e "$dst/$f" ]; then echo "giữ nguyên : $f"; continue; fi
   echo "chép       : $f"
   [ "$plan" = "--plan" ] && continue
   mkdir -p "$(dirname "$dst/$f")"; cp -p "$src/$f" "$dst/$f"
 done
+# PROGRESS.md: tạo bản trống cho dự án đích (không chép trạng thái của repo nguồn)
+if [ -e "$dst/PROGRESS.md" ]; then echo "giữ nguyên : PROGRESS.md"
+else
+  echo "tạo mới    : PROGRESS.md"
+  [ "$plan" = "--plan" ] || cat > "$dst/PROGRESS.md" <<EOF
+# PROGRESS.md — $(basename "$dst")
+
+> Cập nhật: $(date +%F) · Nhánh: $(git -C "$dst" symbolic-ref --short HEAD 2>/dev/null || echo "?")
+
+## Đang làm
+- Vừa cài Baseline; chưa có việc.
+
+## Tiếp theo
+1. Điền mục **Lệnh** trong \`AGENTS.md\` và hàm \`project_checks\` trong \`scripts/gate.sh\`.
+2. Import \`.github/rulesets/main.json\` sau khi CI \`quality\` xanh trên một PR.
+
+## Quyết định
+- $(date +%F) Cài Baseline từ 4AI-Coding.
+
+## Bàn giao phiên
+- Commit cuối trên nhánh chính: xem \`git log -1\` · Đang chặn: không · Câu hỏi cần người: không
+EOF
+fi
 # git hook: chỉ cài khi dự án là repo git và chưa có hook riêng
 if git -C "$dst" rev-parse --git-dir >/dev/null 2>&1; then
   hd="$(git -C "$dst" rev-parse --git-path hooks)"; case "$hd" in /*) ;; *) hd="$dst/$hd";; esac

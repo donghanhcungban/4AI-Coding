@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  shell:
+    name: shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cú pháp bash, quyền chạy (scripts/gate.sh shell)
+        run: bash scripts/gate.sh shell
+
+  config:
+    name: config
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: JSON, giới hạn kích thước, frontmatter, tham chiếu (scripts/gate.sh config)
+        run: bash scripts/gate.sh config
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Test (scripts/gate.sh test)
+        run: bash scripts/gate.sh test
+
+  # Required check của ruleset (cùng pr-title, gitleaks). Chạy cả khi job con đỏ/bị huỷ để không treo "Expected".
+  quality:
+    name: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    needs: [shell, config, test]
+    if: always()
+    steps:
+      - name: Mọi job con phải thành công
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "kết quả: $RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || { echo "::error::có job không xanh ($r)"; exit 1; }; done
