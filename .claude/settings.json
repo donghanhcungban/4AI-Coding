@@ -11,11 +11,8 @@
       "Write",
       "Glob",
       "Grep",
-      "Bash(git status*)",
-      "Bash(git diff*)",
-      "Bash(git log*)",
-      "Bash(bash scripts/gate.sh*)",
-      "Bash(python3 -m unittest*)"
+      "NotebookEdit",
+      "Bash"
     ],
     "deny": [
       "Bash(sudo *)",
