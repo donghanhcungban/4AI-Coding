@@ -60,3 +60,5 @@ Phát hành theo [MIT License](LICENSE).
 ## Liên hệ / Contact
 
 Email: liendv@live.com
+
+<!-- Fixture kiểm chứng trigger PR vào trunk. -->
