@@ -52,6 +52,24 @@ class EditGuard(unittest.TestCase):
         self.assertEqual(run(self.root, t, old_string="def test_a():", new_string="@pytest.mark.skip\ndef test_a():"), "ask")
         self.assertEqual(run(self.root, t, old_string="    assert 1 == 1", new_string="    pass"), "ask")
 
+    def test_ask_weakened_test_multiedit_and_write(self):
+        """MultiEdit (edits[]) và Write ghi đè cả file không được lọt kiểm làm yếu test."""
+        t = self.write("tests/test_a.py", "import unittest\n\nclass A(unittest.TestCase):\n    def test_a(self):\n"
+                                          "        self.assertEqual(1, 1)\n")
+        skip = [{"old_string": "    def test_a", "new_string": "    @unittest.skip('x')\n    def test_a"}]
+        self.assertEqual(run(self.root, t, edits=skip), "ask")
+        drop = [{"old_string": "        self.assertEqual(1, 1)", "new_string": "        pass"}]
+        self.assertEqual(run(self.root, t, edits=drop), "ask")
+        self.assertEqual(run(self.root, t, content="import unittest\n"), "ask")
+        self.assertEqual(run(self.root, t, old_string="(self):\n", new_string="(self):\n        self.skipTest('x')\n"), "ask")
+
+    def test_allow_strengthening_test_and_env_sample(self):
+        t = self.write("tests/test_b.py", "def test_b():\n    assert 1\n")
+        self.assertIsNone(run(self.root, t, content="def test_b():\n    assert 1\n    assert 2\n"))
+        for rel in [".env.example", "app/.env.sample", ".env.template"]:
+            with self.subTest(rel=rel):
+                self.assertIsNone(run(self.root, os.path.join(self.root, rel), content="K="))
+
     def test_allow_normal_and_bad_payload(self):
         self.assertIsNone(run(self.root, os.path.join(self.root, "src/app.py"), content="print(1)"))
         p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="xx", capture_output=True, text=True)

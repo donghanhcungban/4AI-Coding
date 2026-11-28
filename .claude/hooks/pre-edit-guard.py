@@ -21,7 +21,7 @@ GATE = [".github/workflows/*", ".github/rulesets/*", ".github/dependabot.yml", "
         "vitest.config.*", "pytest.ini", "git-hooks/*"]
 MIGRATION = re.compile(r"(^|/)(migrations?|db/migrate|alembic/versions)/")
 TESTFILE = re.compile(r"(^|/)(tests?|__tests__|spec)/|(^|/)(test_[^/]*|[^/]*_test\.[a-z]+|[^/]*\.(test|spec)\.[a-z]+)$")
-WEAKEN = re.compile(r"@pytest\.mark\.(skip|xfail)|\bpytest\.skip\(|@unittest\.skip|\.skip\(|\bxit\(|\bxdescribe\(|"
+WEAKEN = re.compile(r"@pytest\.mark\.(skip|xfail)|\bpytest\.skip\(|@unittest\.skip|\bself\.skipTest\(|\.skip\(|\btest\.only\(|\bfit\(|\bfdescribe\(|\bxit\(|\bxdescribe\(|"
                     r"\bit\.only\(|\bdescribe\.only\(|\bt\.Skip\(|@flaky|@Ignore|#\[ignore\]")
 ASSERT = re.compile(r"\bassert\w*\b|\bexpect\(|\.should\b|\bt\.(Error|Fatal)")
 
@@ -45,6 +45,17 @@ def old_text(abs_path):
         return None
 
 
+def changes(ti, existing):
+    """Cặp (cũ, mới) của mọi kiểu sửa: Edit (old/new_string), MultiEdit (edits[]), Write (cả file)."""
+    if isinstance(ti.get("edits"), list):
+        return [(str(e.get("old_string") or ""), str(e.get("new_string") or "")) for e in ti["edits"] if isinstance(e, dict)]
+    if "old_string" in ti or "new_string" in ti:
+        return [(str(ti.get("old_string") or ""), str(ti.get("new_string") or ""))]
+    if "content" in ti:
+        return [(existing, str(ti.get("content") or ""))]
+    return []
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -57,7 +68,8 @@ def main():
     root = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
     r = rel(path, root)
     full = "/" + r.lstrip("/")
-    if any(fnmatch.fnmatch(full, pat) or fnmatch.fnmatch(r, pat) for pat in SECRET):
+    is_sample = re.search(r"\.(example|sample|template|dist)$", r) is not None
+    if not is_sample and any(fnmatch.fnmatch(full, pat) or fnmatch.fnmatch(r, pat) for pat in SECRET):
         decide("deny", "File bí mật: không ghi key/token/mật khẩu bằng công cụ sửa file. Dùng biến môi trường hoặc kho bí mật.")
     if any(fnmatch.fnmatch(r, pat) or fnmatch.fnmatch(os.path.basename(r), pat) for pat in GATE):
         decide("ask", f"{r} là cấu hình cổng/CI/quyền/hook. Đừng nới cấu hình để làm cổng xanh — nêu lý do trong commit/PR.")
@@ -68,12 +80,11 @@ def main():
     if MIGRATION.search(r):
         decide("ask", f"{r} là migration đã tồn tại. Migration đã áp không được sửa — hãy tạo migration mới.")
     if TESTFILE.search(r):
-        new = ti.get("content") or ti.get("new_string") or ""
-        old = ti.get("old_string") or existing
-        if WEAKEN.search(new) and not WEAKEN.search(old):
-            decide("ask", f"Sửa {r} thêm skip/xfail/only. Không làm yếu bài kiểm để cổng xanh — sửa nguyên nhân gốc.")
-        if ti.get("old_string") and len(ASSERT.findall(ti["old_string"])) > len(ASSERT.findall(new)):
-            decide("ask", f"Sửa {r} làm giảm số assertion. Giải thích vì sao bài kiểm vẫn đủ mạnh.")
+        for old, new in changes(ti, existing):
+            if len(WEAKEN.findall(new)) > len(WEAKEN.findall(old)):
+                decide("ask", f"Sửa {r} thêm skip/xfail/only. Không làm yếu bài kiểm để cổng xanh — sửa nguyên nhân gốc.")
+            if len(ASSERT.findall(old)) > len(ASSERT.findall(new)):
+                decide("ask", f"Sửa {r} làm giảm số assertion. Giải thích vì sao bài kiểm vẫn đủ mạnh.")
 
 
 if __name__ == "__main__":
