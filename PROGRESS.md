@@ -3,11 +3,13 @@
 > Cập nhật: 2026-11-28 · Nhánh: seeker/intelligent-ride-pmk5gs
 
 ## Đang làm
-- PR: guard không chặn nhầm lệnh chỉ nêu tên file bí mật; test `commit-msg`; ruff vào `gate.sh lint` + job CI `lint`. Đã merge: #2 (9203abd), #3 (c29ae9d); #1 đã đóng; 2 nhánh cũ đã xoá.
+- Không có việc dở. Đã merge: #2 (9203abd), #3 (c29ae9d), #4 (4d7340b); #1 đã đóng; 2 nhánh cũ đã xoá. Ruleset `main` đang hiệu lực (merge #4 bị chặn đúng khi `pr-title` chưa xanh).
 
 ## Tiếp theo
-1. GitHub (người làm): import `.github/rulesets/main.json` khi `quality`, `pr-title`, `gitleaks` xanh trên main; tắt auto-merge; chỉ squash; bật secret scanning + push protection.
+1. GitHub (người làm, chưa xác minh được từ phiên): tắt auto-merge; chỉ squash; bật secret scanning + push protection.
 2. Nâng ruff: chỉ đổi `RUFF_VERSION` ở `.github/workflows/ci.yml` (luật mặc định đổi theo phiên bản — sửa lỗi mới cùng PR).
+3. (🟢 nợ review #4) `pre-bash-guard`: `RIPGREP_CONFIG_PATH` trỏ file cấu hình có `--regexp` làm guard đoán sai PATTERN của rg → lệnh có biến này nên so nguyên văn. Cần chuẩn bị file trước, gần làm rối.
+4. Sửa `pre-bash-guard`: thêm ca vào `tests/test_guard.py` cả hai chiều (chặn/cho qua) và cho reviewer tìm đường lách so với bản ở main.
 
 ## Quyết định
 - 2026-11-28 Chỉ lấy phần cơ bản, bỏ engine `xt.py`/guard lớn; guard viết lại gọn, chỉ dùng thư viện chuẩn.
