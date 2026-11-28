@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cài 4AI-Coding vào một dự án: chép-nếu-chưa-có, không ghi đè. Dùng: install.sh <dự-án> [--plan]
+# Cài Base-AI-Coding vào một dự án: chép-nếu-chưa-có, không ghi đè. Dùng: install.sh <dự-án> [--plan]
 set -euo pipefail
 src="$(cd "$(dirname "$0")/.." && pwd)"
 dst="${1:?dùng: install.sh <thư-mục-dự-án> [--plan]}"; plan="${2:-}"
@@ -38,7 +38,7 @@ else
 2. Import \`.github/rulesets/main.json\` sau khi CI \`quality\` xanh trên một PR.
 
 ## Quyết định
-- $(date +%F) Cài Baseline từ 4AI-Coding.
+- $(date +%F) Cài Baseline từ Base-AI-Coding.
 
 ## Bàn giao phiên
 - Commit cuối trên nhánh chính: xem \`git log -1\` · Đang chặn: không · Câu hỏi cần người: không
