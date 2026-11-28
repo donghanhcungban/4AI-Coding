@@ -14,7 +14,7 @@ Không: force-push (kể cả `--force-with-lease`), đẩy thẳng `main`, xoá
 1. Nhánh ngắn `feat/<mảng>` → commit nhỏ → chạy cổng cục bộ (test/lint).
 2. Mở PR **nháp** (`gh pr create --draft`) ngay khi cổng xanh; chờ CI thì làm lát độc lập kế tiếp ở nhánh/worktree khác — không ngồi chờ.
 3. PR đáy (nhánh đích của PR khác) còn chờ → không mở PR lát kế; chỉ PR số nhỏ nhất cùng nhánh đích mới `gh pr ready`. Merge FIFO.
-4. Khi đủ điều kiện, merge **ghim head**:
+4. Khi đủ điều kiện, agent **tự merge ngay** (người dùng đặt 2026-11-28; không hỏi lại), **ghim head**:
 ```bash
 gh pr merge <N> --squash --match-head-commit <SHA-head-đã-kiểm>
 ```
@@ -31,7 +31,7 @@ Ghim head đảm bảo không merge nhầm commit mới đẩy sau khi đã ki�
 - **Thấp**: không đường nhạy cảm, ≤ 150 dòng, một gói, có test.
 - **Trung bình**: đổi cổng/CI, phụ thuộc, container, > 150 dòng, nhiều gói, đổi code không đổi test.
 - **Cao**: xác thực, phân quyền, thanh toán, mật mã, bí mật, PII, schema/migration, hook/workflow/ruleset.
-- Review **một lần**: 🔴 phải sửa trước merge; 🟡/🟢 chưa sửa thì ghi nợ vào `DEBT.md`; đạt ngưỡng 10 🟡 / 30 🟢 thì sửa toàn bộ mức đó trước việc mới (`AGENTS.md` §2b). Push thêm commit → head đổi → review lại phần delta.
+- Review **một lần**: 🔴 phải sửa trước merge; 🟡/🟢 chưa sửa thì ghi nợ vào `DEBT.md`; đạt ngưỡng 10 🟡 hoặc 30 🟢 thì sửa toàn bộ nợ mở mọi mức trước việc mới (`AGENTS.md` §2b). Push thêm commit → head đổi → review lại phần delta.
 - **Không làm cổng xanh bằng cách nới cấu hình** (skip test, hạ ngưỡng). Chạm CI/hook thì nêu lý do trong PR.
 - CI đỏ ≠ merge. Nhánh tụt: cập nhật rồi chạy lại CI, không merge mù.
 

@@ -22,7 +22,7 @@
 - Mức: 🔴 đỏ (sai kết quả, lọt bí mật, mất dữ liệu, lách quyền) · 🟡 vàng (sai ở ca biên, hồi quy nhỏ) · 🟢 xanh (nhỏ: test thiếu, tài liệu lệch).
 - **🔴 không được ghi nợ**: phải sửa trước khi merge (kể cả 🔴 có sẵn phát hiện trong lúc làm: sửa trước việc mới).
 - 🟡/🟢 chưa sửa ngay thì **ghi nợ** vào `DEBT.md` (một dòng bắt đầu đúng bằng `- 🟡`/`- 🟢` để đếm được: mức · `file:dòng` · tái hiện · nguồn · ngày); sửa xong thì xoá dòng.
-- **Ngưỡng**: nợ mở cùng mức đạt **10 🟡 / 30 🟢** → dừng việc mới, sửa **toàn bộ** nợ mức đó (PR riêng) rồi mới làm tiếp.
+- **Ngưỡng**: nợ mở đạt **10 🟡** hoặc **30 🟢** → dừng việc mới, sửa **toàn bộ nợ mở mọi mức** (🟡 lẫn 🟢, PR riêng) rồi mới làm tiếp.
 - Đếm trước khi nhận task mới và sau mỗi review: `grep -c '^- 🟡' DEBT.md` (tương tự 🟢).
 
 ## 3. Tiết kiệm token, giữ chất lượng (mọi AI coding; chi tiết + bằng chứng: `docs/toi-uu-token.md`)
@@ -41,6 +41,7 @@
 - Trunk-based: nhánh ngắn → PR → **squash merge**; tiêu đề PR/commit theo Conventional Commits (`feat:`, `fix:`, `docs:`…).
 - Merge **ghim head**: `gh pr merge <N> --squash --match-head-commit <SHA>` sau khi CI xanh. Không `--auto`.
 - Merge chỉ khi: CI xanh + (PR rủi ro cao: đã review độc lập ở đúng head đó).
+- **Đạt thì tự merge** (người dùng đặt 2026-11-28): CI xanh ở head + review (nếu cần) không còn 🔴 ở đúng head đó → agent merge ngay, không hỏi lại. Vẫn ghim head, không `--auto`.
 - Mở PR ở dạng nháp (`--draft`); chờ CI thì làm lát độc lập kế tiếp, không ngồi chờ.
 
 ## 5. Điều phối (chi tiết: `docs/dieu-phoi.md`)
