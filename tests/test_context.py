@@ -577,11 +577,16 @@ class State(unittest.TestCase):
         root = os.path.join(self.tmp.name, "proj")
         os.makedirs(os.path.join(root, "scripts"))
         shutil.copy(SCRIPT, os.path.join(root, "scripts", "context.py"))
+        git = subprocess.run(["git", "init", "-q", "-b", "main", root], capture_output=True, text=True, check=False)
+        self.assertEqual(git.returncode, 0, git.stderr)
         env = dict(self.env, CLAUDE_PROJECT_DIR=root)
         for hook in ("pre-compact.sh", "post-compact.sh"):
             p = subprocess.run(["bash", os.path.join(ROOT, ".claude", "hooks", hook)], input="{}", capture_output=True, text=True,
                                env=env, check=False)
             self.assertEqual(p.returncode, 0, p.stderr)
+            if hook == "pre-compact.sh":
+                self.assertIn("Nhánh:", p.stdout)
+                self.assertIn("chưa commit: ?? scripts/", p.stdout)
         kinds = [json.loads(x)["kind"] for x in self.read("events.jsonl").splitlines()]
         self.assertEqual(sorted(kinds), ["checkpoint", "compact-post", "compact-pre"])
         # thiếu script: vẫn exit 0
