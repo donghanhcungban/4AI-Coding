@@ -65,6 +65,12 @@ jobs:
           python-version: "3.13"
       - name: Test (scripts/gate.sh test)
         run: bash scripts/gate.sh test
+      - name: Coverage Python 100% (repo nguồn Baseline)
+        run: |
+          if grep -qsxF '# baseline-file: base-ai-coding' scripts/install.sh; then
+            python -m pip install --disable-pip-version-check -r .github/coverage/requirements.txt
+            bash scripts/gate.sh coverage
+          fi
 
   # Required check của ruleset (cùng pr-title, gitleaks). Chạy cả khi job con đỏ/bị huỷ để không treo "Expected".
   quality:

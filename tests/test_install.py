@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -139,6 +140,50 @@ class Install(unittest.TestCase):
         p = sh(*checker, cwd=self.dst)
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
         self.assertIn("post-compact.sh: thiếu script", p.stderr)
+
+    def test_hook_registration_rejects_malformed_entries(self):
+        checker = Path(ROOT) / "scripts/check_claude_hooks.py"
+        registered = runpy.run_path(str(checker))["registered"]
+        entries = [
+            None,
+            {"hooks": {}},
+            {"matcher": "SessionStart", "hooks": []},
+            {"hooks": []},
+            {"hooks": [
+                "command",
+                {"type": "prompt", "command": "bash"},
+                {"type": "command", "command": None},
+                {"type": "command", "command": "bash\ntrue"},
+                {"type": "command", "command": 'bash "unterminated'},
+                {"type": "command", "command": "bash another-script.sh"},
+            ]},
+        ]
+        args = ("", "session-start.sh", ("bash",))
+        self.assertFalse(registered(entries, *args))
+        entries[-1]["hooks"].append({
+            "type": "command",
+            "command": 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"',
+        })
+        self.assertTrue(registered(entries, *args))
+
+    def test_hook_checker_missing_settings_and_non_object_json(self):
+        checker = str(Path(ROOT) / "scripts/check_claude_hooks.py")
+        result = sh("python3", checker, self.dst, "--strict")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stderr.count("cần đối chiếu đăng ký"), 5)
+        self.assertEqual(result.stderr.count("thiếu script"), 5)
+
+        settings = Path(self.dst) / ".claude/settings.json"
+        settings.parent.mkdir()
+        settings.write_text("[]", encoding="utf-8")
+        result = sh("python3", checker, self.dst)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("phải là một đối tượng JSON", result.stderr)
+
+        settings.write_text("{", encoding="utf-8")
+        result = sh("python3", checker, self.dst)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("Không đọc được JSON hợp lệ", result.stderr)
 
     def test_pr_workflows_match_ruleset_for_any_target(self):
         root = Path(ROOT) / ".github"

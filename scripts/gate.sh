@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # baseline-file: base-ai-coding
 # Cổng chất lượng — MỘT nguồn cho cả cục bộ và CI (.github/workflows/ci.yml gọi đúng lệnh này).
-# Dùng: bash scripts/gate.sh [shell|config|lint|test|all]   (mặc định all). Exit ≠ 0 nếu có phần đỏ.
+# Dùng: bash scripts/gate.sh [shell|config|lint|test|coverage|all] (mặc định all). Exit ≠ 0 nếu có phần đỏ.
 # Dự án cài Baseline: thêm lệnh test/lint của dự án vào hàm project_checks bên dưới.
 set -uo pipefail
 CDPATH='' cd -- "$(dirname "$0")/.." || exit 1
@@ -95,6 +95,26 @@ test_checks() {
   fi
 }
 
+coverage_checks() (
+  set -e
+  if [ "$BASELINE_SOURCE" != 1 ]; then
+    echo "coverage chỉ dành cho repo nguồn Baseline" >&2
+    exit 2
+  fi
+  local report_dir
+  report_dir="$(mktemp -d)"
+  trap 'rm -rf -- "$report_dir"' EXIT
+  export COVERAGE_FILE="$report_dir/.coverage"
+  export COVERAGE_RCFILE="$PWD/.github/coverage/.coveragerc"
+  if ! python3 -m coverage --version >/dev/null 2>&1; then
+    echo "thiếu coverage: python3 -m pip install -r .github/coverage/requirements.txt" >&2
+    exit 1
+  fi
+  python3 -m coverage run -m unittest "${BASELINE_TESTS[@]}"
+  python3 -m coverage combine --quiet
+  python3 -m coverage report
+)
+
 lint_checks() {
   step "lint: ruff (luật mặc định) cho Python của Baseline"
   # Chỉ file của Baseline; Python của dự án đích lint trong project_checks theo cấu hình riêng.
@@ -128,8 +148,13 @@ case "${1:-all}" in
   config) config_checks ;;
   lint) lint_checks ;;
   test) test_checks; run_project_checks ;;
+  coverage)
+    coverage_checks
+    result=$?
+    if [ "$result" -ne 0 ]; then bad "coverage thất bại (mã thoát $result)"; fi
+    ;;
   all) shell_checks; config_checks; lint_checks; test_checks; run_project_checks ;;
-  *) echo "dùng: gate.sh [shell|config|lint|test|all]" >&2; exit 2 ;;
+  *) echo "dùng: gate.sh [shell|config|lint|test|coverage|all]" >&2; exit 2 ;;
 esac
 [ "$fail" = 0 ] && echo "✓ gate xanh" || echo "✗ gate đỏ" >&2
 exit "$fail"

@@ -3,6 +3,7 @@
 > Cập nhật: 2026-11-28 · Nhánh: main
 
 ## Đang làm
+- Khôi phục ngưỡng CI 100% coverage dòng và nhánh Python trên main, gồm trình kiểm hook Claude từ #25 và công cụ context.
 - PR #25 triển khai [đặc tả tích hợp Baseline](docs/specs/tich-hop-baseline.md) cho đăng ký hook Claude, Git hooks riêng và các check PR đa nhánh.
 - Lịch sử gần đây. Đã merge hôm nay: #16 (tối ưu token), #17/#19/#21/#22 (che bí mật, checkpoint cũ sai kiểu/giá trị không tắc ghi, schema mới hơn thì dừng), #18 (bàn giao), #20 (luật nợ review §2b), #21 (luật tự merge §4). Sổ nợ `DEBT.md`: 3 🟢 (ngưỡng 30). Tối ưu token theo bằng chứng đã merge (#16: `docs/toi-uu-token.md`, `AGENTS.md` §3). Vòng đời context (UACM-lite) đã merge (#15, observe-only). Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#23; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
 
