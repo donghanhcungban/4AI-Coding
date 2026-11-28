@@ -1,4 +1,4 @@
-# PROGRESS.md — base4Claude
+# PROGRESS.md — 4AI-Coding
 
 > Cập nhật: 2026-11-28 · Nhánh: main
 
@@ -6,8 +6,8 @@
 - Thiết lập nền tảng cơ bản (cài đặt, tối ưu token, git/merge, điều phối) lấy từ X-Templates.
 
 ## Tiếp theo
-1. Điền mục **Lệnh** trong `AGENTS.md` cho dự án thật.
-2. Import `.github/rulesets/main.json` vào GitHub; thêm workflow CI có job tên `quality`.
+1. Điền mục **Lệnh** trong `AGENTS.md`; chốt tên bộ nền tảng (đề xuất: Baseline).
+2. Import `.github/rulesets/main.json` vào GitHub (CI job `quality` đã có).
 
 ## Quyết định
 - 2026-11-28 Chỉ lấy phần cơ bản, bỏ engine `xt.py`/guard lớn; guard viết lại gọn, chỉ dùng thư viện chuẩn.

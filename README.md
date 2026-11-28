@@ -1,4 +1,4 @@
-# base4Claude
+# 4AI-Coding
 
 Dự án mã nguồn mở của **Đồng Hành Cùng Bạn** (donghanhcungban). / An open-source project by donghanhcungban.
 
@@ -11,8 +11,8 @@ _Mô tả ngắn về dự án tại đây. / Add a short project description he
 ## Bắt đầu / Getting started
 
 ```bash
-git clone https://github.com/donghanhcungban/base4Claude.git
-cd base4Claude
+git clone https://github.com/donghanhcungban/4AI-Coding.git
+cd 4AI-Coding
 ```
 
 ## Nền tảng cho Claude Code / Claude Code foundation

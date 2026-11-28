@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cài base4Claude vào một dự án: chép-nếu-chưa-có, không ghi đè. Dùng: install.sh <dự-án> [--plan]
+# Cài 4AI-Coding vào một dự án: chép-nếu-chưa-có, không ghi đè. Dùng: install.sh <dự-án> [--plan]
 set -euo pipefail
 src="$(cd "$(dirname "$0")/.." && pwd)"
 dst="${1:?dùng: install.sh <thư-mục-dự-án> [--plan]}"; plan="${2:-}"

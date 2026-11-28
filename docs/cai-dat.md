@@ -2,8 +2,8 @@
 
 ## Cài vào dự án của bạn
 ```bash
-git clone https://github.com/donghanhcungban/base4Claude.git /tmp/base4claude
-bash /tmp/base4claude/scripts/install.sh /đường/dẫn/dự-án
+git clone https://github.com/donghanhcungban/4AI-Coding.git /tmp/4ai-coding
+bash /tmp/4ai-coding/scripts/install.sh /đường/dẫn/dự-án
 ```
 Script **chép nếu chưa có** (không ghi đè file sẵn có): `AGENTS.md`, `CLAUDE.md`, `PROGRESS.md`, `.claude/` (settings, hooks, agents, skills), `scripts/jobs.py`, `.github/` (PR template, ruleset), và cài git hook (`commit-msg`, `pre-push`) nếu dự án chưa có hook riêng. `--plan` để xem trước, không ghi gì.
 

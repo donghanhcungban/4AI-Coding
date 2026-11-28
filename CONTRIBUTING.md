@@ -1,6 +1,6 @@
 # Đóng góp / Contributing
 
-Cảm ơn bạn đã quan tâm đến base4Claude! / Thanks for your interest!
+Cảm ơn bạn đã quan tâm đến 4AI-Coding! / Thanks for your interest!
 
 ## Cách đóng góp / How to contribute
 

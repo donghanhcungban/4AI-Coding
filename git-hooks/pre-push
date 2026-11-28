@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# base4claude-git-hook v1 — pre-push: không đẩy thẳng nhánh chính, không đẩy đè (force), không xoá nhánh từ xa qua push.
+# 4ai-coding-git-hook v1 — pre-push: không đẩy thẳng nhánh chính, không đẩy đè (force), không xoá nhánh từ xa qua push.
 # Nhánh chính = main/master hoặc $BASE_MAIN_BRANCH. stdin: `<ref cục bộ> <sha cục bộ> <ref đích> <sha đích>`.
 set -euo pipefail
 main="${BASE_MAIN_BRANCH:-}"
