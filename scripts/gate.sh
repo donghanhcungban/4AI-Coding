@@ -29,7 +29,7 @@ mark_checks() {
   for f in "${BASELINE_SH[@]}" "${BASELINE_PY[@]}" "${BASELINE_TESTS[@]}"; do
     [ -f "$f" ] || continue
     is_baseline "$f" && continue
-    if [ "$BASELINE_SOURCE" = 1 ]; then bad "file Baseline thiếu dòng '# $BASELINE_MARK': $f"
+    if [ "$BASELINE_SOURCE" = 1 ]; then bad "file Baseline thiếu dòng '# $BASELINE_MARK': $f (dự án đích? chạy lại scripts/install.sh để tạo .baseline-installed)"
     else echo "⚠ bỏ qua $f: không có dòng đánh dấu (coi là file của dự án)"; fi
   done
 }
@@ -64,7 +64,7 @@ for f in sorted(glob.glob(".claude/agents/*.md") + glob.glob(".claude/skills/*/S
         print(f"✗ {f}: thiếu name/description", file=sys.stderr); bad = 1
     elif "/agents/" in f and not re.search(r"^maxTurns:", m.group(1), re.M):
         if strict:
-            print(f"✗ {f}: agent thiếu maxTurns", file=sys.stderr); bad = 1
+            print(f"✗ {f}: agent thiếu maxTurns (dự án đích? chạy lại scripts/install.sh để tạo .baseline-installed)", file=sys.stderr); bad = 1
         else:  # agent riêng của dự án đích: khuyến nghị, không chặn
             print(f"⚠ {f}: agent thiếu maxTurns (khuyến nghị đặt để chặn vòng lặp dài)")
 sys.exit(bad)
