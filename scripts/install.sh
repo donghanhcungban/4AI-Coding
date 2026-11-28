@@ -48,6 +48,12 @@ else
 - Commit cuối trên nhánh chính: xem \`git log -1\` · Đang chặn: không · Câu hỏi cần người: không
 EOF
 fi
+# Dấu hiệu dự án đích: gate.sh nới luật (maxTurns chỉ cảnh báo, file trùng tên được bỏ qua) chỉ khi có file này.
+if [ -e "$dst/.baseline-installed" ]; then echo "giữ nguyên : .baseline-installed"
+else
+  echo "tạo mới    : .baseline-installed"
+  [ "$plan" = "--plan" ] || echo "Cài từ Base-AI-Coding. gate.sh nới luật cho file riêng của dự án khi có file này; đừng xoá." > "$dst/.baseline-installed"
+fi
 # git hook: chỉ cài khi dự án là repo git và chưa có hook riêng. Có core.hooksPath (cục bộ hoặc TOÀN CỤC) thì
 # không đụng: thư mục đó có thể dùng chung cho mọi repo của người dùng.
 if hp="$(git -C "$dst" config core.hooksPath 2>/dev/null)"; then

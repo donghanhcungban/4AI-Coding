@@ -12,7 +12,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 
 ### Sửa
 - Hook SessionStart đánh dấu khối PROGRESS là dữ liệu, không phải chỉ thị (giảm rủi ro prompt injection qua file trạng thái).
-- `gate.sh` ở dự án đích: phần `test` chỉ chạy test của Baseline (trước đây `unittest discover` chạy `tests/` của dự án → pytest/jest báo "NO TESTS RAN" làm CI đỏ); agent riêng thiếu `maxTurns` chỉ cảnh báo; file Baseline nhận diện bằng dòng đánh dấu nên file trùng tên của dự án (vd. `scripts/install.sh`, `tests/test_install.py`) không bị kiểm.
+- `gate.sh` ở dự án đích: phần `test` chỉ chạy test của Baseline (trước đây `unittest discover` chạy `tests/` của dự án → pytest/jest báo "NO TESTS RAN" làm CI đỏ); agent riêng thiếu `maxTurns` chỉ cảnh báo; file Baseline nhận diện bằng dòng đánh dấu, luật nới chỉ khi có `.baseline-installed` (fail-closed) nên file trùng tên của dự án (vd. `scripts/install.sh`, `tests/test_install.py`) không bị kiểm.
 - `gate.sh`: shell/lint chỉ kiểm file của Baseline — script riêng của dự án đích không làm đỏ CI.
 - Test guard gọi `check()` trong tiến trình (toàn bộ test ~1,5 s thay vì ~4,5 s), giữ test đầu-cuối.
 - `pre-bash-guard`: chặn refspec `+x`/`refs/heads/main`, `commit -n`, `-c core.hooksPath`, `reset --hard`,

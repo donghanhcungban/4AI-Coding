@@ -100,6 +100,26 @@ class Install(unittest.TestCase):
         self.assertEqual(g.returncode, 1, g.stdout + g.stderr)
         self.assertIn("thiếu dòng", g.stderr)
 
+    def test_source_repo_stripping_all_marks_still_red(self):
+        """Fail-closed: xoá dòng đánh dấu ở cả ba file nguồn + agent thiếu maxTurns → cổng vẫn đỏ."""
+        self.assertFalse(os.path.exists(os.path.join(ROOT, ".baseline-installed")))
+        copy = os.path.join(self.tmp.name, "nguon2")
+        for rel in sh("git", "ls-files", cwd=ROOT, env=dict(os.environ)).stdout.split():
+            os.makedirs(os.path.dirname(os.path.join(copy, rel)), exist_ok=True)
+            shutil.copy2(os.path.join(ROOT, rel), os.path.join(copy, rel))
+        for rel in ("scripts/install.sh", "tests/test_install.py", "tests/test_guard.py"):
+            victim = os.path.join(copy, rel)
+            with open(victim, encoding="utf-8") as f:
+                kept = [ln for ln in f.read().splitlines(keepends=True)
+                        if ln.strip() != "# baseline-file: base-ai-coding"]
+            with open(victim, "w", encoding="utf-8") as f:
+                f.write("".join(kept))
+        with open(os.path.join(copy, ".claude", "agents", "x.md"), "w", encoding="utf-8") as f:
+            f.write("---\nname: x\ndescription: thiếu maxTurns\n---\n")
+        g = sh(BASH, "scripts/gate.sh", "config", cwd=copy)
+        self.assertEqual(g.returncode, 1, g.stdout + g.stderr)
+        self.assertIn("thiếu maxTurns", g.stderr)
+
     def test_plan_writes_nothing(self):
         p = sh(BASH, INSTALL, self.dst, "--plan")
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -109,7 +129,7 @@ class Install(unittest.TestCase):
     def test_install_then_gate_green_and_idempotent(self):
         p = sh(BASH, INSTALL, self.dst)
         self.assertEqual(p.returncode, 0, p.stderr)
-        for rel in ["AGENTS.md", "PROGRESS.md", ".claude/settings.json", "scripts/gate.sh", ".github/workflows/ci.yml"]:
+        for rel in ["AGENTS.md", "PROGRESS.md", ".baseline-installed", ".claude/settings.json", "scripts/gate.sh", ".github/workflows/ci.yml"]:
             self.assertTrue(os.path.exists(os.path.join(self.dst, rel)), rel)
         self.assertTrue(os.access(os.path.join(self.dst, ".git", "hooks", "commit-msg"), os.X_OK))
         with open(os.path.join(self.dst, "PROGRESS.md"), encoding="utf-8") as f:

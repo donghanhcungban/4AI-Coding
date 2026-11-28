@@ -18,10 +18,10 @@ BASELINE_SH=(.claude/hooks/*.sh scripts/gate.sh scripts/install.sh git-hooks/*)
 BASELINE_PY=(.claude/hooks/*.py scripts/jobs.py)
 # Test của Baseline (không chép sang dự án đích; tests/ của dự án đích chạy trong project_checks).
 BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py)
-# Repo nguồn Baseline: một trong các file chỉ có ở nguồn (không chép sang đích) mang dòng đánh dấu → luật chặt:
-# mọi agent phải có maxTurns, mọi file Baseline phải có dòng đánh dấu. Cần bỏ dòng đánh dấu ở CẢ ba mới tắt được.
-BASELINE_SOURCE=0
-for f in scripts/install.sh tests/test_install.py tests/test_guard.py; do is_baseline "$f" && BASELINE_SOURCE=1; done
+# Fail-closed: mặc định luật CHẶT (mọi agent có maxTurns, mọi file Baseline có dòng đánh dấu). Chỉ dự án đích mới
+# được nới, và chỉ khi có file .baseline-installed do install.sh ghi — xoá dòng đánh dấu không tắt được kiểm.
+BASELINE_SOURCE=1
+[ -f .baseline-installed ] && BASELINE_SOURCE=0
 
 mark_checks() {
   step "mark: file Baseline mang dòng đánh dấu (file trùng tên của dự án được bỏ qua — có báo)"
