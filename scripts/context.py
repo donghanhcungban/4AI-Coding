@@ -54,6 +54,9 @@ DEFAULT_POLICY = {
     "ci": {"trigger_on_compaction": False},
 }
 
+# (?i:) chỉ quanh từ khoá; không dùng \b để bắt cả tiền tố có gạch dưới (DB_PASSWORD, access_token, GITHUB_TOKEN)
+_SECRET_WORD = r"(?<![A-Za-z0-9])(?i:api[_-]?key|access[_-]?key|token|secret|password|passwd)[\"']?"
+_SECRET_VAL = r"[^\s\"',}]"
 SECRET_PATTERNS = [re.compile(p) for p in (
     r"gh[pousr]_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"sk-[A-Za-z0-9_\-]{20,}", r"AKIA[0-9A-Z]{16}",
     r"xox[abprs]-[A-Za-z0-9\-]{10,}", r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
@@ -61,10 +64,16 @@ SECRET_PATTERNS = [re.compile(p) for p in (
     r"eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}",  # JWT
     r"(?<=://)[^/\s:@]+:[^/\s@]+(?=@)",  # user:pass trong URL
     r"(?i)\bbearer\s+[A-Za-z0-9._\-]{16,}",
-    # "khoá: giá trị" — giá trị phải giống bí mật (có chữ số và >= 6 ký tự, hoặc >= 16 ký tự) để không che câu văn
-    # như "fix token: expiry". Giá trị ngắn không số (password=abc) vẫn lọt: che bí mật chỉ là lưới an toàn.
-    (r"(?i)\b(?:api[_-]?key|access[_-]?key|token|secret|password|passwd)[\"']?\s*[=:]\s*[\"']?"
-     r"(?:(?=[^\s\"',}]*\d)[^\s\"',}]{6,}|[^\s\"',}]{16,})"),
+    # "khoá=giá trị" viết liền hoặc giá trị trong nháy là phép gán: che mọi giá trị >= 4 ký tự; trong nháy thì che tới nháy đóng.
+    _SECRET_WORD + r"\s*[=:]\s*(?:\"[^\"\n]{4,}\"|'[^'\n]{4,}')",
+    _SECRET_WORD + r"[=:][\"']?" + _SECRET_VAL + "{4,}",
+    _SECRET_WORD + r"\s*[=:]\s*[\"']" + _SECRET_VAL + "{4,}",
+    # "khoá: giá trị" có khoảng trắng dễ là câu văn ("fix token: expiry"): chỉ che khi giá trị giống bí mật —
+    # có số và >= 6, hoặc >= 16, hoặc chữ hoa KHÔNG ở đầu + chữ thường và >= 8 (từ viết hoa chữ đầu như "Required" giữ
+    # nguyên), hoặc có ký hiệu và >= 6 (không tính / ? ! — đường dẫn, dấu câu). URL (có ://) bỏ qua. Chữ thường ngắn vẫn lọt.
+    _SECRET_WORD + r"\s*[=:]\s*(?!" + _SECRET_VAL + r"*://)(?:(?=" + _SECRET_VAL + r"*\d)" + _SECRET_VAL + "{6,}|" + _SECRET_VAL + "{16,}|"
+    r"(?=" + _SECRET_VAL + r"*[a-z])(?=" + _SECRET_VAL + r"+[A-Z])" + _SECRET_VAL + "{8,}|"
+    r"(?=" + _SECRET_VAL + r"*[@#$%^&*+\\|~])" + _SECRET_VAL + "{6,})",
 )]
 # Khoá mang tên bí mật: che cả giá trị (không khớp *_tokens như active_tokens).
 SECRET_KEY = re.compile(r"(?i)(?:^|[_-])(?:api[_-]?key|access[_-]?key|private[_-]?key|token|secret|password|passwd|credentials?)$")
@@ -425,8 +434,9 @@ def write_checkpoint(over, trigger, expect_revision, policy):
         if expect_revision is not None and expect_revision != prev_rev:
             raise RevisionConflict(f"revision hiện tại {prev_rev} != mong đợi {expect_revision}")
         cp = blank_checkpoint()
-        if isinstance(prev, dict):
-            cp = deep_merge(cp, prev)
+        dropped = []
+        if isinstance(prev, dict):  # bản cũ (trước khi có kiểm list) có thể lồng object trong list: lọc, không chặn mọi lần ghi
+            cp = deep_merge(cp, _scrub_lists(prune(prev, cp), cp, "$", dropped))
         cp = deep_merge(cp, over)
         auto = auto_fields(policy)
         for k, v in auto["git"].items():  # chỉ ghi đè khi dò được; không xoá giá trị cũ bằng None
@@ -444,6 +454,8 @@ def write_checkpoint(over, trigger, expect_revision, policy):
         if errs:
             raise ValueError("checkpoint không hợp lệ: " + "; ".join(errs))
         atomic_write(checkpoint_path(d), json.dumps(cp, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+        if dropped:
+            append_event(d, "checkpoint_scrubbed", {"paths": sorted(set(dropped))})
         append_event(d, "checkpoint", {"checkpoint_id": cp["checkpoint_id"], "revision": cp["state_revision"], "trigger": cp["trigger"],
                                        "head_sha": cp["git"]["head_sha"]})
         return cp
@@ -453,6 +465,18 @@ def prune(val, tpl):
     """Chỉ giữ khoá có trong schema (danh sách trắng): khoá lạ như transcript/notes bị bỏ."""
     if isinstance(tpl, dict) and isinstance(val, dict):
         return {k: prune(val[k], t) for k, t in tpl.items() if k in val}
+    return val
+
+
+def _scrub_lists(val, tpl, path, dropped):
+    """Bỏ phần tử object/list trong các trường list của checkpoint CŨ; ghi đường dẫn vào dropped. Đầu vào mới vẫn bị từ chối."""
+    if isinstance(tpl, dict) and isinstance(val, dict):
+        return {k: _scrub_lists(v, tpl[k], f"{path}.{k}", dropped) if k in tpl else v for k, v in val.items()}
+    if isinstance(tpl, list) and isinstance(val, list):
+        keep = [x for x in val if not isinstance(x, (dict, list))]
+        if len(keep) != len(val):
+            dropped.append(path)
+        return keep
     return val
 
 
