@@ -1,4 +1,4 @@
-# 4AI-Coding
+# Base-AI-Coding
 
 Dự án mã nguồn mở của **Đồng Hành Cùng Bạn** (donghanhcungban). / An open-source project by donghanhcungban.
 
@@ -6,14 +6,26 @@ Dự án mã nguồn mở của **Đồng Hành Cùng Bạn** (donghanhcungban).
 
 ## Giới thiệu / About
 
-_Mô tả ngắn về dự án tại đây. / Add a short project description here._
+Bộ nền tảng tối thiểu (**Baseline**) để một dự án làm việc an toàn và tiết kiệm với AI coding agent (Claude Code):
+luật vận hành ngắn cho agent, hook chặn hành động không đảo ngược và đọc/ghi bí mật, một cổng chất lượng dùng chung
+cho máy cục bộ và CI, ruleset bảo vệ `main`, subagent/skill phân việc theo mức model.
+
+A minimal baseline for working safely with AI coding agents: short agent rules, guard hooks, one shared quality gate
+for local and CI, a protected `main`, and model-tiered subagents and skills.
 
 ## Bắt đầu / Getting started
 
+Cài vào một dự án có sẵn (chỉ chép file chưa có, không ghi đè):
+
 ```bash
-git clone https://github.com/donghanhcungban/4AI-Coding.git
-cd 4AI-Coding
+git clone https://github.com/donghanhcungban/Base-AI-Coding.git /tmp/base-ai-coding
 ```
+
+```bash
+bash /tmp/base-ai-coding/scripts/install.sh /đường/dẫn/dự-án --plan
+```
+
+Bỏ `--plan` để chép thật, rồi làm theo [docs/cai-dat.md](docs/cai-dat.md). Phát triển chính repo này: `bash scripts/gate.sh`.
 
 ## Nền tảng cho Claude Code / Claude Code foundation
 

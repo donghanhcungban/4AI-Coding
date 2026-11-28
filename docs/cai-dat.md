@@ -2,8 +2,8 @@
 
 ## Cài vào dự án của bạn
 ```bash
-git clone https://github.com/donghanhcungban/4AI-Coding.git /tmp/4ai-coding
-bash /tmp/4ai-coding/scripts/install.sh /đường/dẫn/dự-án
+git clone https://github.com/donghanhcungban/Base-AI-Coding.git /tmp/base-ai-coding
+bash /tmp/base-ai-coding/scripts/install.sh /đường/dẫn/dự-án
 ```
 Script **chép nếu chưa có** (không ghi đè file sẵn có): `AGENTS.md`, `CLAUDE.md`, `.gitattributes`, `.claude/` (settings, hooks, agents, skills), `scripts/` (`gate.sh`, `jobs.py`), `git-hooks/`, `.github/` (PR template, ruleset, workflow CI), `docs/` (5 tài liệu cốt lõi + mẫu); **tạo** `PROGRESS.md` trống cho dự án; và cài git hook (`commit-msg`, `pre-push`) vào `.git/hooks` nếu dự án chưa có hook riêng. `--plan` để xem trước, không ghi gì.
 

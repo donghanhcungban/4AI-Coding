@@ -1,4 +1,4 @@
-# PROGRESS.md — 4AI-Coding
+# PROGRESS.md — Base-AI-Coding
 
 > Cập nhật: 2026-11-28 · Nhánh: seeker/intelligent-ride-pmk5gs
 
