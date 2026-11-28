@@ -25,7 +25,7 @@
 | `self` (mặc định) | Một agent sở hữu code và tích hợp; CI là cổng |
 | `review` | Phiên chính viết, `reviewer` rà trước khi mở PR (tính năng xuyên module, bảo mật/dữ liệu) |
 | `parallel` | Nhiều module độc lập file: mỗi module một `executor`, đợt ≤ 4 (trần cứng 5), mỗi task một worktree |
-| `audit` | Reviewer chỉ đọc theo cụm độc lập (≤ 4 đồng thời), xác minh đối kháng 🔴/🟠 bằng reviewer khác, sửa theo batch |
+| `audit` | Reviewer chỉ đọc theo cụm độc lập (≤ 4 đồng thời), xác minh đối kháng 🔴/🟡 bằng reviewer khác, sửa theo batch |
 
 ## Nhánh khi song song
 - **A — một nhánh, task = commit**: task nối tiếp hoặc chạm file chung (mặc định).
