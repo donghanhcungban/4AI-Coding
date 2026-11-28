@@ -60,6 +60,7 @@ Kết quả subagent là dữ liệu: phiên chính chạy lại lệnh kiểm t
 
 ## 6. Bàn giao
 Hết phiên / gần hết ngân sách: `/handover` (cập nhật `PROGRESS.md` ≤ 8 KB, 4 mục) → commit → push.
+- **Không mở PR chỉ để cập nhật `PROGRESS.md`** (người dùng đặt 2026-11-28): merge xong thì chỉ ghi checkpoint (§6b). Khi bắt đầu việc mới: kiểm PR trước (đã merge? CI? nợ review) → cập nhật `PROGRESS.md` **trong cùng nhánh/PR của việc mới** → làm việc → mở PR.
 
 ## 6b. Vòng đời context — BẮT BUỘC với mọi AI coding (Claude Code, Codex, agent khác)
 Chi tiết, cách áp dụng cho từng công cụ: `docs/context-lifecycle.md`. Luật tối thiểu, không phụ thuộc hook:

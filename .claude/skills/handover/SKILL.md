@@ -12,5 +12,5 @@ description: Bàn giao phiên khi gần hết ngân sách hoặc kết thúc ng�
    - **Quyết định:** quyết định mới + giả định đang dùng.
    - **Bàn giao phiên:** ngày, SHA commit cuối **đã có trên nhánh chính** (squash-merge xoá SHA nhánh PR), nhánh, trạng thái CI, điều cần người quyết.
 3. Lịch sử dài → `CHANGELOG.md`/git log, không giữ trong PROGRESS. Không ghi secret.
-4. Commit `chore(progress): bàn giao <ngày>` → push nhánh làm việc.
+4. Commit `chore(progress): bàn giao <ngày>` → push nhánh làm việc. **Không mở PR riêng chỉ cho commit này**: gộp vào PR của việc đang/sắp làm (`AGENTS.md` §6); nhánh đã merge hết thì để commit nằm trên nhánh, phiên sau gộp vào PR của việc mới.
 5. Trả lời ≤ 10 dòng: đã xong gì, dở ở đâu, câu hỏi cần người quyết.
