@@ -18,9 +18,9 @@
 - 2026-11-28 Guard chặn `git reset --hard` và `git clean -f` (mất việc chưa commit) — nới nếu quá phiền, ghi lý do.
 - 2026-11-28 Đã xác minh trên code.claude.com/docs: `autoCompactWindow`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, frontmatter `maxTurns`/`effort`, stdout PreCompact đều hợp lệ.
 - 2026-11-28 Ruff luật mặc định, chỉ lint Python của Baseline (`BASELINE_PY` + file test của Baseline); CI ghim ở `.github/lint/requirements.txt` và đỏ nếu thiếu ruff; cục bộ thiếu ruff thì cảnh báo. Lỗi có sẵn sửa thật, chỉ `noqa: BLE001` ở 2 chỗ fail-open có chủ đích của hook.
-- 2026-11-28 `gate.sh` test chỉ chạy `BASELINE_TESTS`; maxTurns bắt buộc chỉ ở repo nguồn (`scripts/install.sh` có dòng đánh dấu), dự án đích chỉ cảnh báo. File Baseline nhận diện bằng dòng `# baseline-file: base-ai-coding`; file trùng tên của dự án đích bị bỏ qua.
+- 2026-11-28 `gate.sh` test chỉ chạy `BASELINE_TESTS`; maxTurns bắt buộc chỉ ở repo nguồn (`scripts/install.sh` có dòng đánh dấu), dự án đích chỉ cảnh báo. File Baseline nhận diện bằng đúng dòng `# baseline-file: base-ai-coding`; file trùng tên của dự án đích bị bỏ qua (có in ⚠). Repo nguồn = một trong `scripts/install.sh`, `tests/test_install.py`, `tests/test_guard.py` có dòng đánh dấu → file Baseline thiếu dòng là đỏ; bỏ dòng ở cả ba mới tắt được (cố ý, tương đương sửa gate.sh, vẫn in ⚠).
 - 2026-11-28 `gate.sh` shell/lint chỉ kiểm file của Baseline (script của dự án đích kiểm ở `project_checks`); `install.sh` không cài hook khi đã có `core.hooksPath` (kể cả rỗng: git 2.43 vẫn coi là đặt, trỏ `./`).
 - 2026-11-28 Luật bí mật của guard bỏ qua token chỉ nêu tên: PATTERN đầu của grep/rg và giá trị LOẠI TRỪ (`--exclude`, `--exclude-dir`, glob `!x` của rg), chỉ với grep/rg/tar/rsync. `--include`/`--glob` dương chọn file để đọc nên vẫn chặn. Có `\`, `$`, `{}`, `()`, `<>`, backtick, dấu tách trong nháy, hoặc `RIPGREP_CONFIG_PATH`/`GREP_OPTIONS` → so nguyên văn. Heredoc đưa vào trình thông dịch vẫn không kiểm được nội dung — `permissions.deny` mới là hàng rào chính.
 
 ## Bàn giao phiên
-- Commit cuối trên nhánh chính: xem `git log -1 origin/main` · Đang chặn: không · Câu hỏi cần người: không
+- Commit cuối trên nhánh chính: xem `git log -1 origin/main` · Đang chặn: không · Câu hỏi cần người: có đổi mặc định quyền (allow mọi Bash) khi cài sang dự án đích không — bot bảo mật nêu ở PR #12

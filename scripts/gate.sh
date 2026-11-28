@@ -13,13 +13,26 @@ bad() { echo "✗ $*" >&2; fail=1; }
 # File của Baseline mang dòng đánh dấu BASELINE_MARK; file trùng tên của dự án đích (vd. scripts/install.sh,
 # tests/test_install.py riêng) không có dòng này nên được bỏ qua.
 BASELINE_MARK="baseline-file: base-ai-coding"
-is_baseline() { [ -f "$1" ] && grep -qF "$BASELINE_MARK" "$1"; }
+is_baseline() { [ -f "$1" ] && grep -qxF "# $BASELINE_MARK" "$1"; }  # đúng nguyên dòng, không phải chuỗi con
 BASELINE_SH=(.claude/hooks/*.sh scripts/gate.sh scripts/install.sh git-hooks/*)
 BASELINE_PY=(.claude/hooks/*.py scripts/jobs.py)
 # Test của Baseline (không chép sang dự án đích; tests/ của dự án đích chạy trong project_checks).
 BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py)
-# Repo nguồn Baseline có install.sh của Baseline (không chép sang đích) → luật frontmatter chặt cho mọi agent.
-is_baseline scripts/install.sh && BASELINE_SOURCE=1 || BASELINE_SOURCE=0
+# Repo nguồn Baseline: một trong các file chỉ có ở nguồn (không chép sang đích) mang dòng đánh dấu → luật chặt:
+# mọi agent phải có maxTurns, mọi file Baseline phải có dòng đánh dấu. Cần bỏ dòng đánh dấu ở CẢ ba mới tắt được.
+BASELINE_SOURCE=0
+for f in scripts/install.sh tests/test_install.py tests/test_guard.py; do is_baseline "$f" && BASELINE_SOURCE=1; done
+
+mark_checks() {
+  step "mark: file Baseline mang dòng đánh dấu (file trùng tên của dự án được bỏ qua — có báo)"
+  local f
+  for f in "${BASELINE_SH[@]}" "${BASELINE_PY[@]}" "${BASELINE_TESTS[@]}"; do
+    [ -f "$f" ] || continue
+    is_baseline "$f" && continue
+    if [ "$BASELINE_SOURCE" = 1 ]; then bad "file Baseline thiếu dòng '# $BASELINE_MARK': $f"
+    else echo "⚠ bỏ qua $f: không có dòng đánh dấu (coi là file của dự án)"; fi
+  done
+}
 
 shell_checks() {
   step "shell: bash -n cho hook, script, git hook của Baseline"
@@ -33,6 +46,7 @@ shell_checks() {
 }
 
 config_checks() {
+  mark_checks
   step "config: JSON hợp lệ, giới hạn kích thước, frontmatter agent/skill"
   for f in .claude/settings.json .github/rulesets/*.json; do
     [ -f "$f" ] || continue

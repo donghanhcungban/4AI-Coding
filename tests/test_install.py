@@ -81,9 +81,24 @@ class Install(unittest.TestCase):
         unmarked = []
         for t in scripts:
             with open(os.path.join(ROOT, t), encoding="utf-8") as f:
-                if "baseline-file: base-ai-coding" not in f.read():
+                if "# baseline-file: base-ai-coding" not in f.read().splitlines():
                     unmarked.append(t)
         self.assertEqual(unmarked, [])
+
+    def test_source_repo_unmarked_file_is_red(self):
+        """Ở repo nguồn, bỏ dòng đánh dấu khỏi một file Baseline → cổng đỏ (không bỏ qua im lặng)."""
+        copy = os.path.join(self.tmp.name, "nguon")
+        for rel in sh("git", "ls-files", cwd=ROOT, env=dict(os.environ)).stdout.split():
+            os.makedirs(os.path.dirname(os.path.join(copy, rel)), exist_ok=True)
+            shutil.copy2(os.path.join(ROOT, rel), os.path.join(copy, rel))
+        victim = os.path.join(copy, "tests", "test_guard.py")
+        with open(victim, encoding="utf-8") as f:
+            kept = [ln for ln in f.read().splitlines(keepends=True) if ln.strip() != "# baseline-file: base-ai-coding"]
+        with open(victim, "w", encoding="utf-8") as f:
+            f.write("".join(kept))
+        g = sh(BASH, "scripts/gate.sh", "config", cwd=copy)
+        self.assertEqual(g.returncode, 1, g.stdout + g.stderr)
+        self.assertIn("thiếu dòng", g.stderr)
 
     def test_plan_writes_nothing(self):
         p = sh(BASH, INSTALL, self.dst, "--plan")
