@@ -12,6 +12,6 @@ We are committed to a welcoming, respectful, harassment-free community.
 ## Thực thi / Enforcement
 
 Người duy trì dự án có quyền xoá, chỉnh sửa hoặc từ chối bình luận, commit, issue hay đóng góp vi phạm quy tắc này, và có thể cấm người vi phạm.
-Báo cáo vi phạm qua email: admin@donghanhcungban.org
+Báo cáo vi phạm qua email: liendv@live.com
 
 Quy tắc này dựa trên tinh thần của [Contributor Covenant](https://www.contributor-covenant.org/) v2.1.

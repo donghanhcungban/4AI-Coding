@@ -15,6 +15,19 @@ git clone https://github.com/donghanhcungban/base4Claude.git
 cd base4Claude
 ```
 
+## Nền tảng cho Claude Code / Claude Code foundation
+
+Bộ cơ bản rút gọn từ X-Templates (MIT): cài đặt, tối ưu token, git/merge, điều phối, phân bổ tài nguyên.
+
+| Chủ đề | Tài liệu |
+|---|---|
+| Luật vận hành agent | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) |
+| Cài đặt | [docs/cai-dat.md](docs/cai-dat.md) · `bash scripts/install.sh <dự-án>` |
+| Tối ưu token/context | [docs/toi-uu-token.md](docs/toi-uu-token.md) |
+| Git, merge | [docs/git-merge.md](docs/git-merge.md) |
+| Điều phối subagent | [docs/dieu-phoi.md](docs/dieu-phoi.md) |
+| Phân bổ tài nguyên | [docs/phan-bo-tai-nguyen.md](docs/phan-bo-tai-nguyen.md) |
+
 ## Đóng góp / Contributing
 
 Mọi đóng góp đều được hoan nghênh! Xem [CONTRIBUTING.md](CONTRIBUTING.md) và [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
@@ -27,3 +40,7 @@ Xem [SECURITY.md](SECURITY.md).
 ## Giấy phép / License
 
 Phát hành theo [MIT License](LICENSE).
+
+## Liên hệ / Contact
+
+Email: liendv@live.com
