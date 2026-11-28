@@ -23,9 +23,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Cú pháp bash của hook, script, git hook
-        run: |
-          for f in .claude/hooks/*.sh scripts/*.sh git-hooks/*; do bash -n "$f" && echo "ok $f"; done
+      - name: Cú pháp bash, quyền chạy (scripts/gate.sh shell)
+        run: bash scripts/gate.sh shell
 
   config:
     name: config
@@ -35,26 +34,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: JSON hợp lệ (settings, ruleset)
-        run: |
-          for f in .claude/settings.json .github/rulesets/*.json; do python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$f" && echo "ok $f"; done
-      - name: AGENTS.md ≤ 200 dòng, PROGRESS.md ≤ 8 KB
-        run: |
-          [ "$(wc -l < AGENTS.md)" -le 200 ] || { echo "::error::AGENTS.md > 200 dòng"; exit 1; }
-          [ "$(wc -c < PROGRESS.md)" -le 8192 ] || { echo "::error::PROGRESS.md > 8 KB"; exit 1; }
-      - name: Agent/skill có frontmatter name + description, agent có maxTurns
-        run: |
-          python3 - <<'PY'
-          import glob, re, sys
-          bad = 0
-          for f in glob.glob(".claude/agents/*.md") + glob.glob(".claude/skills/*/SKILL.md"):
-              m = re.match(r"---\n(.*?)\n---\n", open(f, encoding="utf-8").read(), re.S)
-              if not m or not re.search(r"^name:", m.group(1), re.M) or not re.search(r"^description:", m.group(1), re.M):
-                  print(f"::error::{f}: thiếu name/description"); bad = 1
-              elif "/agents/" in f and not re.search(r"^maxTurns:", m.group(1), re.M):
-                  print(f"::error::{f}: agent thiếu maxTurns"); bad = 1
-          sys.exit(bad)
-          PY
+      - name: JSON, giới hạn kích thước, frontmatter, tham chiếu (scripts/gate.sh config)
+        run: bash scripts/gate.sh config
 
   test:
     name: test
@@ -67,10 +48,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - name: Test guard và jobs.py
-        run: python3 -m unittest discover -s tests -v
+      - name: Test (scripts/gate.sh test)
+        run: bash scripts/gate.sh test
 
-  # Required check duy nhất của ruleset. Chạy cả khi job con đỏ/bị huỷ để không treo "Expected".
+  # Required check của ruleset (cùng pr-title, gitleaks). Chạy cả khi job con đỏ/bị huỷ để không treo "Expected".
   quality:
     name: quality
     runs-on: ubuntu-latest

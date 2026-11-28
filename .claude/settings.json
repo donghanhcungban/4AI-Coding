@@ -13,7 +13,9 @@
       "Grep",
       "Bash(git status*)",
       "Bash(git diff*)",
-      "Bash(git log*)"
+      "Bash(git log*)",
+      "Bash(bash scripts/gate.sh*)",
+      "Bash(python3 -m unittest*)"
     ],
     "deny": [
       "Bash(sudo *)",
