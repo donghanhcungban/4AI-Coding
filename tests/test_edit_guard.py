@@ -2,6 +2,7 @@
 """Kiểm pre-edit-guard.py. Chạy: python3 -m unittest discover -s tests"""
 import json
 import os
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -81,8 +82,24 @@ class EditGuard(unittest.TestCase):
 
     def test_allow_normal_and_bad_payload(self):
         self.assertIsNone(run(self.root, os.path.join(self.root, "src/app.py"), content="print(1)"))
+        self.assertIsNone(run(self.root, self.write("src/app.py"), new_string="x = 1"))
         p = subprocess.run([sys.executable, "-I", "-B", GUARD], input="xx", capture_output=True, text=True, check=False)
         self.assertEqual((p.returncode, p.stdout), (0, ""))
+
+    def test_missing_or_invalid_path_is_ignored(self):
+        for tool_input in ({}, {"file_path": 123}):
+            with self.subTest(tool_input=tool_input):
+                p = subprocess.run([sys.executable, "-I", "-B", GUARD], input=json.dumps({"tool_input": tool_input}),
+                                   capture_output=True, text=True, check=False)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (0, "", ""))
+
+    def test_notebook_payload_without_text_diff_is_ignored(self):
+        notebook = self.write("tests/example.ipynb", "{}")
+        decision = run(self.root, None, notebook_path=notebook, new_source="assert True")
+        self.assertIsNone(decision)
+
+    def test_module_can_be_loaded_without_reading_stdin(self):
+        self.assertTrue(callable(runpy.run_path(GUARD)["main"]))
 
 
 if __name__ == "__main__":

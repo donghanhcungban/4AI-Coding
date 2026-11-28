@@ -53,7 +53,7 @@ def compute() -> int:
     cap = max(1, math.ceil(2 * usable / 3))
     try:
         busy = round(os.getloadavg()[0])
-    except OSError:
+    except (AttributeError, OSError):
         busy = 0
     jobs = max(1, min(cap, usable - busy))
     ram = os.environ.get("BASELINE_RAM_PER_WORKER", "")

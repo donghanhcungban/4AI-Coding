@@ -1,6 +1,7 @@
 # baseline-file: base-ai-coding
 """Kiểm scripts/context.py (quyết định nén, checkpoint, nhật ký) và các hook PreCompact/PostCompact. Chạy: python3 -m unittest discover -s tests"""
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -8,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "scripts", "context.py")
@@ -81,6 +84,24 @@ class Decide(unittest.TestCase):
     def test_permission_boundary_handoff_without_authorization(self):
         self.assertEqual(dec(event="task_completed", needs_permission_boundary=True)["action"], "HANDOFF_REQUIRED")
 
+    def test_permission_boundary_rotates_when_authorized_and_supported(self):
+        state = {"at_safe_point": True, "needs_permission_boundary": True, "capabilities": {"rotate": "supported"}}
+        result = ctx.decide(state, dict(POL, authorized_rotation=True))
+        self.assertEqual((result["action"], result["checkpoint_required"]), ("ROTATE_SESSION", True))
+
+    def test_nonurgent_bands_depend_on_the_boundary(self):
+        cases = (
+            (40, "task_completed", "COMPACT_NATIVE"),
+            (40, "tool_completed", "KEEP"),
+            (60, "tool_completed", "KEEP"),
+            (60, "batch_merged", "COMPACT_NATIVE"),
+        )
+        for tokens, event, expected in cases:
+            with self.subTest(tokens=tokens, event=event):
+                self.assertEqual(dec(active_tokens=tokens, event=event, merge_confirmed=True)["action"], expected)
+        self.assertEqual(dec(active_tokens=60, next_task_tokens=12, event="pr_merged", merge_confirmed=True,
+                             next_task_dependent=True)["action"], "KEEP")
+
     def test_wait_native_done_finished(self):
         self.assertEqual(dec(compaction_in_progress=True, active_tokens=95)["action"], "WAIT")
         self.assertEqual(dec(native_compaction_just_completed=True, active_tokens=95)["action"], "KEEP")
@@ -97,6 +118,7 @@ class Decide(unittest.TestCase):
         self.assertTrue(live["enforce"])
 
     def test_cost_model_matches_doc_example(self):
+        self.assertIsNone(ctx.estimate_costs({"ctx": 100}))
         c = ctx.estimate_costs({"ctx": 100000, "post": 20000, "turns": 1, "cached_fraction": 1.0, "cache_ratio": 0.1})
         self.assertEqual((round(c["keep"]), round(c["compact"])), (10000, 20000))
         # nhiều lượt: nén thắng
@@ -107,17 +129,28 @@ class Decide(unittest.TestCase):
         self.assertEqual(d["action"], "KEEP")
 
     def test_policy_validation(self):
-        with tempfile.TemporaryDirectory() as t:
-            p = os.path.join(t, "p.json")
-            with open(p, "w") as f:
-                json.dump({"thresholds": {"evaluate": 0.9, "urgent": 0.8}}, f)
-            with self.assertRaises(ValueError):
-                ctx.load_policy(p)
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory) / "policy.json"
+            self.assertEqual(ctx.load_policy(p), ctx.DEFAULT_POLICY)
+            for raw, exception, message in (
+                ("{", ValueError, "policy lỗi"),
+                ("[]", TypeError, "policy phải là object"),
+                ('{"thresholds": {"evaluate": -0.1}}', ValueError, "thresholds.evaluate"),
+                ('{"thresholds": {"evaluate": 0.9, "urgent": 0.8}}', ValueError, "ngưỡng phải tăng dần"),
+            ):
+                p.write_text(raw, encoding="utf-8")
+                with self.subTest(raw=raw), self.assertRaisesRegex(exception, message):
+                    ctx.load_policy(p)
+
+    def test_non_string_event_is_rejected(self):
+        with self.assertRaisesRegex(TypeError, "event phải là chuỗi"):
+            dec(event=1)
 
     def test_string_flags_rejected_not_truthy(self):  # review #3
         for k in ("merge_confirmed", "at_safe_point", "next_task_dependent"):
-            with self.assertRaises(TypeError, msg=k):
-                dec(event="pr_merged", merge_confirmed=True, active_tokens=90, **{k: "false"})
+            flags = {"merge_confirmed": True, k: "false"}
+            with self.assertRaisesRegex(TypeError, k):
+                dec(event="pr_merged", active_tokens=90, **flags)
         with tempfile.TemporaryDirectory() as t:
             p = os.path.join(t, "p.json")
             for bad in ({"authorized_rotation": "false"}, {"ci": {"trigger_on_compaction": "false"}}, {"thresholds": 5},
@@ -151,6 +184,109 @@ class State(unittest.TestCase):
     def run_cli(self, *args, stdin=""):  # luôn đóng stdin: không kế thừa stdin của tiến trình cha (tránh treo)
         return subprocess.run([sys.executable, "-I", "-B", SCRIPT, *args], input=stdin, capture_output=True, text=True,
                               env=self.env, check=False)
+
+    def test_state_and_stdin_work_without_fcntl(self):
+        module = importlib.util.module_from_spec(spec)
+        with patch.dict(sys.modules, fcntl=None):
+            spec.loader.exec_module(module)
+        self.assertIsNone(module.fcntl)
+        with patch.dict(os.environ, self.env), patch.object(sys, "stdin", io.StringIO("abc")), module.locked() as directory:
+            self.assertEqual(directory, self.env["BASELINE_STATE_DIR"])
+            self.assertEqual(module._read_stdin(limit=2), "ab")
+
+    def test_lock_retries_then_reports_timeout(self):
+        lock_api = Mock(LOCK_EX=2, LOCK_NB=4, LOCK_UN=8)
+        lock_api.flock.side_effect = BlockingIOError
+        with (
+            patch.dict(os.environ, self.env),
+            patch.object(ctx, "fcntl", lock_api),
+            patch.object(ctx.time, "monotonic", side_effect=[0, 1, ctx.LOCK_TIMEOUT + 1]),
+            patch.object(ctx.time, "sleep") as delay,
+            self.assertRaisesRegex(OSError, "kho trạng thái đang bị khoá"),
+            ctx.locked(),
+        ):
+            self.fail("kho chưa mở được")
+        self.assertEqual(lock_api.flock.call_count, 2)
+        delay.assert_called_once()
+
+    def test_merge_lookup_skips_irrelevant_and_malformed_log_entries(self):
+        directory = Path(self.tmp.name)
+        log = directory / "events.jsonl"
+        log.write_text('bad json\n{"kind":"merge","key":"previous"}\n{"kind":"checkpoint"}\n', encoding="utf-8")
+        self.assertFalse(ctx.seen_merge(directory, "new"))
+        self.assertTrue(ctx.seen_merge(directory, "previous"))
+
+    def test_oversized_event_log_is_rotated(self):
+        directory = Path(self.tmp.name)
+        (directory / "events.jsonl").write_text("previous\n", encoding="utf-8")
+        with patch.object(ctx, "EVENT_LOG_MAX", 5):
+            ctx.append_event(directory, "checkpoint", {"revision": 3})
+        self.assertEqual((directory / "events.jsonl.1").read_text(encoding="utf-8"), "previous\n")
+        self.assertEqual(json.loads((directory / "events.jsonl").read_text(encoding="utf-8"))["revision"], 3)
+
+    def test_git_failure_falls_back_to_directory_name(self):
+        with patch.object(ctx.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertEqual(ctx.detect_repo(), os.path.basename(ROOT))
+
+    def test_checkpoint_validation_rejects_invalid_structure(self):
+        self.assertEqual(ctx.validate_checkpoint([]), ["checkpoint phải là object"])
+        invalid = ctx.blank_checkpoint()
+        del invalid["repo"]
+        invalid.update({"git": [], "provider": False})
+        self.assertEqual(ctx.validate_checkpoint(invalid),
+                         ["$.repo: thiếu", "$.provider: cần chuỗi", "$.git: cần object"])
+
+    def test_checkpoint_validation_rejects_invalid_values(self):
+        invalid = ctx.blank_checkpoint()
+        invalid.update({"schema_version": -1, "trigger": "other", "state_revision": -1})
+        invalid["git"].update({"head_sha": 123, "worktree_dirty": "false"})
+        invalid["context"]["confidence"] = "raw"
+        errors = ctx.validate_checkpoint(invalid)
+        self.assertEqual(len(errors), 7)
+        for field in ("schema_version", "trigger", "state_revision", "git.head_sha", "git.worktree_dirty",
+                      "context.confidence", "thiếu số đo"):
+            self.assertTrue(any(field in error for error in errors), field)
+
+    def test_checkpoint_cli_reports_missing_arguments_and_state(self):
+        for command, status, message in (
+            (("checkpoint", "brief"), 0, ""),
+            (("checkpoint", "show"), 2, "chưa có checkpoint"),
+            (("checkpoint", "validate"), 2, "validate cần đường dẫn FILE"),
+            (("record", "merge"), 2, "record merge cần --repo --pr --sha"),
+        ):
+            with self.subTest(command=command):
+                result = self.run_cli(*command)
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(message, result.stderr)
+
+    def test_file_input_and_empty_json(self):
+        path = Path(self.tmp.name) / "input.json"
+        path.write_text(" ", encoding="utf-8")
+        self.assertEqual(ctx.read_json_input(path, False), {})
+        with self.assertRaisesRegex(ValueError, "stdin rỗng"):
+            ctx.read_json_input(path, True)
+        path.write_text('{"work": {"current_task_id": "test"}}', encoding="utf-8")
+        result = self.run_cli("checkpoint", "write", "--input", str(path))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("việc: test", result.stdout)
+
+    def test_read_json_input_requires_piped_stdin(self):
+        with patch.object(sys, "stdin", None), self.assertRaisesRegex(ValueError, "cần JSON qua stdin"):
+            ctx.read_json_input("-", True)
+
+    def test_stdin_limit_and_invalid_timeout_setting(self):
+        stdin = Mock()
+        stdin.fileno.return_value = 0
+        with (
+            patch.dict(os.environ, BASELINE_STDIN_TIMEOUT="invalid"),
+            patch.object(sys, "stdin", stdin),
+            patch.object(ctx, "fcntl", Mock()),
+            patch.object(ctx.select, "select", return_value=([0], [], [])),
+            patch.object(ctx.os, "read", return_value=b"ab") as read,
+        ):
+            self.assertEqual(ctx._read_stdin(limit=2), "ab")
+        read.assert_called_once()
 
     def test_checkpoint_write_merge_cas_and_validate(self):
         p = self.run_cli("checkpoint", "write", "--input", "-", "--trigger", "pr_merged",

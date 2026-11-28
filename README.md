@@ -27,6 +27,8 @@ bash /tmp/base-ai-coding/scripts/install.sh /đường/dẫn/dự-án --plan
 
 Bỏ `--plan` để chép thật, rồi làm theo [docs/cai-dat.md](docs/cai-dat.md). Phát triển chính repo này: `bash scripts/gate.sh`.
 
+CI ở repo nguồn yêu cầu coverage 100% dòng và nhánh cho mã Python trong `.claude/hooks/` và `scripts/`. Để đo cục bộ, cài `python3 -m pip install -r .github/coverage/requirements.txt`, rồi chạy `bash scripts/gate.sh coverage`.
+
 ## Nền tảng cho Claude Code / Claude Code foundation
 
 **Baseline** — bộ nền tảng cơ bản cho dự án dùng AI coding, rút gọn từ X-Templates (MIT): cài đặt, tối ưu token, git/merge, điều phối, phân bổ tài nguyên.
