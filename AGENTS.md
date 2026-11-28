@@ -18,11 +18,17 @@
 - **Không bí mật** (key, token, mật khẩu) trong code/log/commit.
 - **Chủ động góp ý**: biết có vấn đề mà im lặng là vi phạm.
 
-## 3. Tiết kiệm token (chi tiết: `docs/toi-uu-token.md`)
+## 3. Tiết kiệm token, giữ chất lượng (mọi AI coding; chi tiết + bằng chứng: `docs/toi-uu-token.md`)
+Đo bằng chi phí trên **task hoàn thành đúng**. Không cắt test, review rủi ro cao, hay việc đọc file trước khi sửa.
+- **Kiểm bằng lệnh** (test/lint) sau mỗi thay đổi, đọc đúng dòng lỗi; không bắt model đọc lại toàn bộ để tự rà.
+- **Kẹt thì dừng**: 3 lần sửa cùng lỗi vẫn đỏ → ghi giả thuyết đã loại vào `PROGRESS.md`, đổi cách hoặc hỏi người.
+- **Effort thấp/vừa trước**, chỉ tăng sau thất bại đã kiểm chứng; không mặc định mức cao nhất.
 - Không `cat` file > 300 dòng hay output lệnh > 40 dòng: lọc bằng `grep`/`jq`/script rồi đọc 20–40 dòng.
-- Tra cứu nhiều file → giao subagent `explore`; trạng thái lưu ở `PROGRESS.md`, không giữ trong đầu.
+- Task không liên quan → phiên mới hoặc `/clear`; trạng thái lưu ở `PROGRESS.md`, không giữ trong đầu.
+- Tra cứu nhiều file → subagent `explore`; việc nhỏ tự làm (subagent nạp lại toàn bộ chỉ dẫn, tốn hơn).
 - Lập kế hoạch một lần, chạy theo file; không lập lại mỗi lượt.
-- Đổi model/effort giữa phiên làm mất prompt cache — đặt ở frontmatter agent.
+- Không đổi model giữa phiên (mất prompt cache); đặt `model`/`effort` ở frontmatter agent.
+- File chỉ dẫn chỉ ghi lệnh, quy ước không hiển nhiên, ranh giới cấm. Công cụ khác trỏ về file này, không chép lại.
 
 ## 4. Git và merge (chi tiết: `docs/git-merge.md`)
 - Trunk-based: nhánh ngắn → PR → **squash merge**; tiêu đề PR/commit theo Conventional Commits (`feat:`, `fix:`, `docs:`…).

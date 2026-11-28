@@ -1,36 +1,95 @@
-# Tối ưu token và context
+# Tối ưu token mà giữ chất lượng code — dùng chung cho mọi AI coding
 
-Context là tài nguyên hữu hạn, **chất lượng giảm trước khi đầy**. Nguyên tắc cơ bản:
+> Xác minh từ nguồn sống ngày 2026-11-28 (bảng **Bằng chứng** cuối file). Số của nhà cung cấp ghi "tuyên bố NCC — chưa tự đo".
+> Áp dụng cho Claude Code, Codex, Copilot, Cursor, Gemini CLI, Aider, Windsurf/Devin. Luật tối thiểu bắt buộc: `AGENTS.md` §3.
 
-1. **Trạng thái sống trên đĩa, không trong context.** `PROGRESS.md` (≤ 8 KB, 4 mục: Đang làm · Tiếp theo · Quyết định · Bàn giao). Hook SessionStart nạp lại sau khi nén (compaction) hay mở phiên mới.
-2. **Think-in-code.** Không `cat` file > 300 dòng hay đổ output > 40 dòng. Viết `grep`/`jq`/script lọc, đọc 20–40 dòng kết quả. Log CI → ghi file, grep.
-3. **`AGENTS.md` ≤ 200 dòng.** Nó tốn token mỗi lượt; chi tiết để ở `docs/` và link tới, đọc khi cần.
-4. **Lập kế hoạch một lần.** Ghi PLAN ra file, mỗi vòng chỉ đọc task kế tiếp; đổi task phải ghi lý do.
-5. **Giao việc đọc dài cho subagent** (`explore` haiku). Chỉ nhận lại bản tóm tắt ≤ 25 dòng; transcript subagent ở ngoài context chính.
-6. **Cache prompt.** Phần ổn định (system, luật, tool schema) đứng trước; phần biến đổi chỉ append. **Đổi model/effort giữa phiên làm mất cache** — đặt `model`/`effort` ở frontmatter agent. Đo bằng `cache_read_input_tokens`, không bằng cảm giác.
-7. **Effort theo loại việc**: thấp cho cơ học (đổi tên, format), cao cho thiết kế/debug khó.
-8. **Chọn model theo độ khó**: haiku (tra cứu chỉ đọc) → sonnet (code theo spec) → opus (kiến trúc, rà code). Không giao haiku viết logic/rà code/bảo mật.
+## 0. Đo đúng thứ cần giảm
+**Chi phí trên mỗi task hoàn thành đúng**, không phải token mỗi lượt. Phần đốt nhiều nhất thường là *thất bại đắt*: agent kẹt ở việc
+không giải được và cứ thử tiếp (SWE-Effi 2025; Weinberger 2026). Vì vậy đòn bẩy lớn nhất là **dừng sớm khi kẹt** và
+**kiểm bằng lệnh tất định**, không phải cắt chữ trong prompt.
 
-## Cài đặt Claude Code liên quan
+## 1. Mười đòn bẩy, xếp theo tác động
+| # | Làm gì | Vì sao (bằng chứng) |
+|---|---|---|
+| 1 | **Kiểm bằng lệnh** (test/lint/typecheck) sau mỗi thay đổi; đỏ thì đọc đúng dòng lỗi | Có test làm tỉ lệ giải tăng mạnh (TDFlow: 88,8% SWE-bench Lite khi có test). Lệnh tất định rẻ hơn bắt model đọc lại để tự rà |
+| 2 | **Dừng khi kẹt**: 3 lần sửa cùng lỗi vẫn đỏ → ngừng, ghi giả thuyết đã loại vào `PROGRESS.md`, đổi cách hoặc hỏi người (`/debug`) | "Expensive failures" và "token snowball" chiếm phần lớn chi phí (SWE-Effi) |
+| 3 | **Effort thấp/vừa trước, leo thang khi thất bại đã kiểm chứng**; không đặt mức cao nhất làm mặc định | Effort cao nhất tốn tới 42× trên task dễ; leo thang có kiểm chứng ngang hoặc tốt hơn effort cao cố định và rẻ hơn (Sun et al. 2026) |
+| 4 | **Context tập trung**: phiên mới hoặc `/clear` giữa các task không liên quan; nén có chỉ dẫn (`docs/context-lifecycle.md`) | Mọi model kém đi khi input dài; bản tập trung ~300 token thắng bản đầy đủ ~113k (Chroma 2025). `/clear` không tốn gì (docs Claude Code) |
+| 5 | **Lọc output trước khi đọc** (think-in-code): `grep`/`jq`/`head`, log ghi ra file rồi lọc; không `cat` file > 300 dòng | Output tool đi vào context và ở lại mọi lượt sau. Claude Code cắt Bash ở 30.000 ký tự, MCP ở 25.000 token — vẫn quá lớn cho việc đọc |
+| 6 | **File chỉ dẫn ngắn, chỉ ghi điều agent không tự suy ra**: lệnh build/test/lint, quy ước không chuẩn, ranh giới cấm. Không viết tổng quan repo | File context không cải thiện tỉ lệ giải mà tăng chi phí > 20% (Gloaguen et al. 2026); phần tổng quan không giúp, quy ước không chuẩn thì giúp. Một nghiên cứu khác: AGENTS.md giảm 16,6% token output, 28,6% thời gian (Lulla et al. 2026) |
+| 7 | **Giữ tiền tố ổn định để ăn cache**: không đổi model giữa phiên; luật/tool cố định đứng đầu, chỉ nối thêm | Đọc cache = 0,05–0,1× giá input (Anthropic, OpenAI). Đổi model luôn mất cache; đổi effort mất cache ở OpenAI và nhiều model Claude cũ |
+| 8 | **Nạp theo nhu cầu**: skill/rule có điều kiện thay vì nhồi vào file chỉ dẫn; MCP để defer, tắt server không dùng, ưu tiên CLI (`gh`) | Định nghĩa MCP: 5 server ≈ 55k token; tool search giảm ~85% (tuyên bố NCC). Skill chỉ nạp mô tả cho tới khi gọi |
+| 9 | **Model theo độ khó**: nhẹ cho tra cứu chỉ đọc, vừa cho code theo spec, mạnh cho kiến trúc/rà code | Docs Claude Code và Codex đều khuyên vậy. Không giao model nhẹ viết logic/rà bảo mật — sai thì sửa còn đắt hơn |
+| 10 | **Subagent chỉ khi việc đọc lớn**, không cho việc nhỏ | Subagent có context riêng, chỉ trả tóm tắt; nhưng mỗi subagent nạp lại file chỉ dẫn và tool, nên tổng token *tăng* (docs Codex; agent team ≈ 7× — tuyên bố NCC) |
+
+**Không** cắt những thứ giữ chất lượng: test, review độc lập cho thay đổi rủi ro cao, đọc đúng file trước khi sửa. Tiết kiệm
+bằng cách bỏ chúng là đổi lỗi sau này lấy vài nghìn token bây giờ.
+
+## 2. Một nguồn chỉ dẫn cho nhiều công cụ
+`AGENTS.md` là nguồn duy nhất; công cụ khác trỏ về nó, không chép lại (chép = nạp hai lần + lệch nhau).
+| Công cụ | Đọc chỉ dẫn từ | Nạp có điều kiện | File loại trừ | Xem / nén context |
+|---|---|---|---|---|
+| Claude Code | `CLAUDE.md` (`@AGENTS.md`); đọc thẳng `AGENTS.md` từ v2.1.277 | Skill (mô tả trước, thân khi gọi); `.claude/rules/*.md` có `paths:`; CLAUDE.md thư mục con | `permissions.deny` (Read) | `/context`, `/usage`, `/compact <chỉ dẫn>`, `/clear` |
+| Codex | `AGENTS.md` gốc → thư mục hiện tại, gộp; tối đa 32 KiB (`project_doc_max_bytes`) | `AGENTS.md` lồng theo thư mục; skill | (chưa xác minh) | `/status`, `/compact`, `/new`, `/fork` |
+| Copilot | `AGENTS.md` (gần nhất thắng), `.github/copilot-instructions.md` | `.github/instructions/*.instructions.md` với `applyTo` | Content exclusion (cấp admin, Business/Enterprise) | (chưa xác minh) |
+| Cursor | `AGENTS.md` (lồng được), `.cursor/rules/*.mdc` | Rule `globs` / theo `description` / thủ công; mỗi rule < 500 dòng | `.cursorignore` | Vòng context cạnh ô prompt, `/summarize` |
+| Gemini CLI | `GEMINI.md`; đặt `context.fileName: ["AGENTS.md"]` để dùng chung | Nạp JIT theo thư mục | `.geminiignore` | `/stats model`, `/compress`, `/memory show` |
+| Aider | Không tự đọc: `read: AGENTS.md` trong `.aider.conf.yml` | — | `.aiderignore` | `/tokens`, `/drop`, `/clear`, `--map-tokens` |
+| Windsurf / Devin Desktop | `AGENTS.md` (gốc + thư mục con) | Rule `trigger: glob / model_decision / manual` | `.devinignore` | (chưa xác minh) |
+
+File loại trừ nên chứa: lockfile, thư mục build/generated/vendored, dữ liệu mẫu lớn, ảnh chụp, bản ghi log. **Không** coi chúng
+là ranh giới bảo mật (terminal/tool của agent vẫn đọc được) — bí mật chặn bằng quyền (`permissions.deny`) và không để trong repo.
+
+## 3. Cài đặt theo công cụ
+**Claude Code** (repo đã đặt hai dòng đầu):
 | Cài đặt | Tác dụng |
 |---|---|
-| `autoCompactWindow` (settings, ≥ 100000) | Cửa sổ nén tự động; repo đặt 400000 |
-| `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (env, 1–100) | % context kích nén; chỉ hạ được, không nâng |
-| `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` | Không cho subagent lồng subagent |
-| `--max-turns`, `--max-budget-usd` (headless `-p`) | Trần lượt/tiền; xem `total_cost_usd` trong JSON |
-| `maxTurns` trong frontmatter agent | Trần lượt cho mỗi subagent |
+| `autoCompactWindow` (≥ 100000) | Cửa sổ nén tự động; repo đặt 400000 |
+| `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` | Không lồng subagent (mặc định là 3) |
+| `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (1–100) | % cửa sổ kích nén; chỉ hạ được |
+| `model`/`effort`/`maxTurns` ở frontmatter agent | Mức cố định theo vai, không đổi giữa phiên chính |
+| `ENABLE_TOOL_SEARCH` (mặc định bật) | Defer định nghĩa tool MCP; đừng đặt `false` |
+| `BASH_MAX_OUTPUT_LENGTH` (30000 ký tự), `MAX_MCP_OUTPUT_TOKENS` (25000) | Trần output tool; hạ xuống nếu agent hay đổ log |
+| `--max-turns`, `--max-budget-usd` (headless) | Trần lượt/tiền cho CI |
 
-## Ngân sách
+**Codex** (`.codex/config.toml` hoặc `~/.codex/config.toml`): `model_reasoning_effort` (mức theo model), `model_verbosity = "low"`,
+`model_reasoning_summary = "concise"`, `tool_output_token_limit`, `model_auto_compact_token_limit`,
+`agents.default_subagent_model` + `agents.default_subagent_reasoning_effort` cho subagent rẻ hơn. Mặc định của các khoá này chưa
+được công bố — đặt có chủ đích và đo bằng `/status`.
+
+## 4. Ngân sách trong phiên
 | Đã dùng | Chế độ |
 |---|---|
-| < 50% | Làm việc bình thường |
+| < 50% | Bình thường |
 | 50–80% | Tiết kiệm: không mở file > 300 dòng nguyên văn, giao đọc dài cho `explore` |
 | ≥ 80% | Bàn giao: xong hoặc ghi rõ chỗ dở → `/handover` → commit + push, không mở task mới |
-| 100% | Dừng |
-Ước lượng token từng task khi lập kế hoạch, nhân 1.5 dự phòng; vượt ngân sách thì thu hẹp phạm vi, không "cố thêm một task".
+Ước lượng token từng task khi lập kế hoạch (nhân 1,5 dự phòng); vượt thì thu hẹp phạm vi, không "cố thêm một task".
 
-## Bẫy
-- `cat` lockfile/log 5000 dòng "để xem" → script lọc.
-- PROGRESS phình 40 KB → 4 mục, lịch sử để git log.
-- Nhét cả tài liệu vào `CLAUDE.md` → tốn token cố định mỗi lượt.
-- Lập lại kế hoạch mỗi lượt → drift và tốn token.
+## 5. Bẫy
+- `cat` lockfile/log 5000 dòng "để xem" → lọc bằng script.
+- Nhét tổng quan kiến trúc, lịch sử, giải thích dài vào `AGENTS.md`/`CLAUDE.md` → tốn mỗi lượt, không tăng tỉ lệ giải.
+- Chép cùng một bộ luật vào `CLAUDE.md`, `.cursor/rules`, `copilot-instructions.md` → nạp trùng, lệch nhau. Trỏ về `AGENTS.md`.
+- Đặt effort cao nhất cho mọi việc "cho chắc" → đắt hơn, có khi còn hỏng việc dễ.
+- Mở subagent cho việc 5 phút → tốn hơn tự làm.
+- Bật hàng chục MCP server "phòng khi cần" → hàng chục nghìn token định nghĩa.
+- Chat một mạch qua nhiều task → context thối, đọc lại sai. Task mới = phiên mới/`/clear`.
+- Sửa cùng lỗi lần thứ 4, 5 → dừng ở lần 3.
+
+## 6. Bằng chứng (đọc 2026-11-28)
+| Nguồn | Loại | Kết quả chính |
+|---|---|---|
+| Hong, Troynikov, Huber — "Context Rot", trychroma.com/research/context-rot (2025) | Báo cáo NCC | 18 model kém đi khi input dài; bản tập trung thắng bản đầy đủ |
+| Liu et al. — "Lost in the Middle", arXiv:2307.03172 | Peer-review (TACL) | Thông tin ở giữa context bị dùng kém hơn đầu/cuối |
+| Gloaguen et al. — "Evaluating AGENTS.md", arXiv:2602.11988 | Preprint 2026 | Không tăng tỉ lệ giải nhìn chung; chi phí tăng > 20%; quy ước không chuẩn thì có ích |
+| Lulla et al. — "Impact of AGENTS.md on Efficiency", arXiv:2601.20404 | Preprint 2026 | 124 PR: thời gian −28,6%, token output −16,6%, hoàn thành tương đương |
+| Sun et al. — "What Effort Level Should I Choose?", arXiv:2610.34491 | Preprint 2026 | Effort cao nhất tới 42× trên task dễ; leo thang sau thất bại kiểm chứng rẻ hơn, chất lượng ngang/hơn |
+| Fan et al. — "SWE-Effi", arXiv:2509.09853 | Preprint 2025 | "Token snowball", thất bại đắt; hiệu quả phụ thuộc khớp scaffold–model |
+| Han et al. — "TDFlow", arXiv:2510.23761 | Preprint 2025 | Có test viết tay: 88,8% SWE-bench Lite, 94,3% Verified |
+| Anthropic — "Introducing advanced tool use"; "Code execution with MCP" (2025) | Blog NCC | MCP 5 server ≈ 55k token; tool search −85%; code execution 150k → 2k (tuyên bố NCC) |
+| code.claude.com/docs/en/costs, /prompt-caching, /memory, /sub-agents; platform.claude.com pricing | Tài liệu NCC | `/clear` miễn phí; CLAUDE.md < 200 dòng; cache đọc 0,05–0,1×; subagent context riêng |
+| learn.chatgpt.com docs Codex (agents-md, config-reference, subagents, best-practices); developers.openai.com prompt-caching | Tài liệu NCC | AGENTS.md ≤ 32 KiB; "AGENTS.md ngắn, chính xác"; subagent tốn hơn single-agent; cache cần khớp toàn tiền tố |
+| docs.github.com Copilot; cursor.com/docs; geminicli.com/docs; aider.chat/docs; docs.devin.ai | Tài liệu NCC | Bảng mục 2 |
+
+**Chưa xác minh / giới hạn:** chỉ đọc abstract các bài báo (chưa có số chi tiết); các preprint đã sửa nhiều lần; số của nhà cung cấp
+chưa tự đo; tên cài đặt đổi theo phiên bản công cụ — đối chiếu `--version` trước khi dựa vào. Gemini CLI đã được thay bằng
+Antigravity CLI cho gói miễn phí từ 2026-06-18; Windsurf đổi tên thành Devin Desktop.
