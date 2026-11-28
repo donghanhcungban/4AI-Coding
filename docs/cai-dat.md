@@ -5,12 +5,12 @@
 git clone https://github.com/donghanhcungban/4AI-Coding.git /tmp/4ai-coding
 bash /tmp/4ai-coding/scripts/install.sh /đường/dẫn/dự-án
 ```
-Script **chép nếu chưa có** (không ghi đè file sẵn có): `AGENTS.md`, `CLAUDE.md`, `PROGRESS.md`, `.claude/` (settings, hooks, agents, skills), `scripts/jobs.py`, `.github/` (PR template, ruleset), và cài git hook (`commit-msg`, `pre-push`) nếu dự án chưa có hook riêng. `--plan` để xem trước, không ghi gì.
+Script **chép nếu chưa có** (không ghi đè file sẵn có): `AGENTS.md`, `CLAUDE.md`, `.gitattributes`, `.claude/` (settings, hooks, agents, skills), `scripts/` (`gate.sh`, `jobs.py`), `git-hooks/`, `.github/` (PR template, ruleset, workflow CI), `docs/` (5 tài liệu cốt lõi + mẫu); **tạo** `PROGRESS.md` trống cho dự án; và cài git hook (`commit-msg`, `pre-push`) vào `.git/hooks` nếu dự án chưa có hook riêng. `--plan` để xem trước, không ghi gì.
 
 ## Sau khi cài
-1. Điền mục **Lệnh** trong `AGENTS.md` (test, lint, cổng trước khi đẩy).
-2. Sửa `PROGRESS.md` cho dự án thật.
-3. GitHub: import `.github/rulesets/main.json` (Settings → Rules), tạo workflow CI có job tên `quality`, **tắt** "Allow auto-merge", chỉ bật squash merge.
+1. Thêm lệnh test/lint của dự án vào hàm `project_checks` trong `scripts/gate.sh` (CI gọi đúng script này) và cập nhật mục **Lệnh** trong `AGENTS.md`.
+2. Mỗi bản clone: `git config core.hooksPath git-hooks` (hook dùng chung, có phiên bản).
+3. GitHub: mở một PR để CI chạy; khi `quality`, `pr-title`, `gitleaks` đều xanh thì import `.github/rulesets/main.json` (Settings → Rules) — import trước khi có check sẽ chặn mọi PR. **Tắt** "Allow auto-merge", chỉ bật squash merge; bật secret scanning + push protection.
 4. Chế độ quyền: phiên Claude Code chạy tự hành chọn **Auto** (`claude --permission-mode auto`); việc lớn bắt đầu ở Plan Mode.
 5. Thử: mở phiên mới, hook SessionStart phải in 4 mục PROGRESS.
 

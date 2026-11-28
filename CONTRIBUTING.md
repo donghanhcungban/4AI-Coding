@@ -5,9 +5,10 @@ Cảm ơn bạn đã quan tâm đến 4AI-Coding! / Thanks for your interest!
 ## Cách đóng góp / How to contribute
 
 1. Tìm hoặc tạo [issue](../../issues) mô tả thay đổi. / Find or open an issue first.
-2. Fork repo và tạo nhánh: `git checkout -b feature/ten-tinh-nang`.
-3. Thực hiện thay đổi, giữ commit nhỏ và có mô tả rõ ràng. / Keep commits small and clear.
-4. Mở Pull Request vào nhánh `main`, điền mẫu PR. / Open a PR against `main`.
+2. Fork repo và tạo nhánh ngắn theo loại thay đổi: `git checkout -b feat/ten-ngan` (`fix/…`, `docs/…`).
+3. Bật hook một lần: `git config core.hooksPath git-hooks`. Commit nhỏ theo [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…). / Small Conventional Commits.
+4. Chạy cổng trước khi đẩy: `bash scripts/gate.sh` (giống CI). / Run the local gate (same as CI).
+5. Mở Pull Request (nháp) vào `main`, điền mẫu PR; merge bằng squash. / Open a draft PR against `main`; squash merge.
 
 ## Quy tắc / Guidelines
 
