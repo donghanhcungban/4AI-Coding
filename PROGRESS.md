@@ -3,7 +3,7 @@
 > Cập nhật: 2026-11-28 · Nhánh: main
 
 ## Đang làm
-- Không có việc dở. Vòng đời context (UACM-lite) đã merge (#15, observe-only). Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#15 (trừ #1 đóng); #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
+- PR #17 (nháp): trả 3 nợ 🟢 của review UACM-lite (checkpoint cũ có object lồng trong list không còn tắc ghi; che mật khẩu chữ thuần dạng gán) — chờ review độc lập + CI, người dùng quyết merge. Tối ưu token theo bằng chứng đã merge (#16: `docs/toi-uu-token.md`, `AGENTS.md` §3). Vòng đời context (UACM-lite) đã merge (#15, observe-only). Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#16; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
 
 ## Tiếp theo
 1. Khi có PR Dependabot nâng ruff (đã xong #11): luật mặc định đổi theo phiên bản — CI `lint` đỏ thì sửa lỗi mới trong cùng PR, không tắt luật.
@@ -23,8 +23,9 @@
 - 2026-11-28 `gate.sh` shell/lint chỉ kiểm file của Baseline (script của dự án đích kiểm ở `project_checks`); `install.sh` không cài hook khi đã có `core.hooksPath` (kể cả rỗng: git 2.43 vẫn coi là đặt, trỏ `./`).
 - 2026-11-28 Luật bí mật của guard bỏ qua token chỉ nêu tên: PATTERN đầu của grep/rg và giá trị LOẠI TRỪ (`--exclude`, `--exclude-dir`, glob `!x` của rg), chỉ với grep/rg/tar/rsync. `--include`/`--glob` dương chọn file để đọc nên vẫn chặn. Có `\`, `$`, `{}`, `()`, `<>`, backtick, dấu tách trong nháy, hoặc `RIPGREP_CONFIG_PATH`/`GREP_OPTIONS` → so nguyên văn. Heredoc đưa vào trình thông dịch vẫn không kiểm được nội dung — `permissions.deny` mới là hàng rào chính.
 - 2026-11-28 (người dùng yêu cầu) UACM-lite thay vì UACM đầy đủ: repo mẫu không có Agent Desktop/X-Working nên chỉ làm phần kiểm chứng được — `scripts/context.py` (stdlib, JSON không YAML), checkpoint ngoài Git (`.baseline-state/` tự ignore), observe-only, không adapter App Server/SDK. Luật tối thiểu bắt buộc cho mọi AI coding ở `AGENTS.md` §6b (không phụ thuộc hook). `PostCompact` đã xác minh trên code.claude.com/docs/en/hooks (không chặn được, matcher manual/auto).
+- 2026-11-28 (người dùng cho phép) Phiên cloud được đẩy 2 nhánh song song (`seeker/optimistic-cray-vg4qfx` + `seeker/progress-handover`) để làm việc độc lập trong lúc chờ review/CI; mỗi nhánh một worktree.
 - 2026-11-28 (người dùng xác nhận) Mặc định cho phép mọi lệnh Bash, chỉ chặn lệnh cấm (`permissions.deny` + guard); cài sang dự án đích giữ nguyên mặc định này (đã nêu ở `docs/cai-dat.md`).
 
 ## Bàn giao phiên
-- 2026-11-28 · Commit cuối trên main: `00de14d` (#15) · Nhánh: main · CI: xanh 7/7, gate cục bộ exit 0 (61 test) · Review độc lập #15: APPROVE tại head `6d6a68d`; thread bảo mật (prompt injection qua checkpoint brief) đã sửa, để mở chờ chủ repo đóng · Đang chặn: không · Câu hỏi cần người: không
+- 2026-11-28 · Commit cuối trên main: `10718ab` (#16) · Nhánh: main · CI #16: xanh 7/7 tại head `38b7425`, 2 review APPROVE · Mở: #17 (nhánh `seeker/optimistic-cray-vg4qfx`, gate cục bộ exit 0, 67 test) · Thread bảo mật #15 (prompt injection qua checkpoint brief) đã sửa, để mở chờ chủ repo đóng · Đang chặn: không · Câu hỏi cần người: merge #17 khi xanh?
 - Dọn tay (permission từ chối khi agent xoá): worktree `/tmp/pr12wt2` và bản chép tạm trong scratchpad — không ảnh hưởng repo.
