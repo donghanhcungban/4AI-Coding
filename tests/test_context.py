@@ -202,6 +202,41 @@ class State(unittest.TestCase):
         ok = {"intent": {"decisions": ["chọn JSON", 3, True, None]}, "git": {"merged_prs": [12, 13]}}
         self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps(ok)).returncode, 0)
 
+    def test_legacy_nested_list_in_old_checkpoint_does_not_block_writes(self):  # review 5bc1baf 🟢1
+        self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-",
+                                      stdin=json.dumps({"intent": {"decisions": ["giữ"]}})).returncode, 0)
+        path = os.path.join(self.env["BASELINE_STATE_DIR"], "checkpoint.json")
+        cp = json.loads(self.read("checkpoint.json"))
+        cp["intent"]["decisions"] = ["giữ", {"transcript": "FULL LOG"}, ["x"]]  # bản cũ, ghi trước khi có kiểm list
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(cp, f)
+        p = self.run_cli("checkpoint", "write", "--quiet")  # như pre-compact: không đầu vào
+        self.assertEqual(p.returncode, 0, p.stderr)
+        raw = self.read("checkpoint.json")
+        self.assertNotIn("FULL LOG", raw)
+        self.assertEqual(json.loads(raw)["intent"]["decisions"], ["giữ"])
+        self.assertIn("checkpoint_scrubbed", self.read("events.jsonl"))
+        bad = {"intent": {"decisions": [{"a": 1}]}}  # đầu vào mới vẫn fail-closed
+        self.assertEqual(self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps(bad)).returncode, 2)
+
+    def test_plain_word_passwords_redacted_in_assignment_form(self):  # review 5bc1baf 🟢2
+        leak = ["password=CorrectHorse", "password=supersecret", "token:hunter", '"password": "supersecret"',
+                "password: CorrectHorse", "secret: p@ssw0", "api_key=abcd"]
+        self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps({"work": {"blockers": leak}}))
+        raw = self.read("checkpoint.json")
+        for w in ("CorrectHorse", "supersecret", "hunter", "p@ssw0", "abcd"):
+            self.assertNotIn(w, raw)
+
+    def test_loose_form_redaction_boundaries(self):  # review 5bc1baf 🟢3: khoá biên ngưỡng dạng có khoảng trắng
+        cases = {"token: abc12": False, "token: abc123": True,  # có số: 5 / 6 ký tự
+                 "token: abcdefghijklmno": False, "token: abcdefghijklmnop": True,  # thường: 15 / 16 ký tự
+                 "token: Abcdefg": False, "token: Abcdefgh": True,  # pha hoa/thường: 7 / 8
+                 "token: ab!cd": False, "token: ab!cde": True}  # ký hiệu: 5 / 6
+        self.run_cli("checkpoint", "write", "--input", "-", stdin=json.dumps({"work": {"blockers": list(cases)}}))
+        got = json.loads(self.read("checkpoint.json"))["work"]["blockers"]
+        for (src, masked), out in zip(cases.items(), got):
+            self.assertEqual("[REDACTED]" in out, masked, f"{src!r} -> {out!r}")
+
     def test_prose_with_secret_words_not_over_redacted(self):  # nợ review #15 (2)
         keep = ["fix token: expiry", "đổi password: required", "secret = enabled"]
         leak = ["token: abc123def", "password=correcthorsebattery", "API_KEY=sk9x8y7z"]

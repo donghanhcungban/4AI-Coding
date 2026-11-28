@@ -70,8 +70,10 @@ stdin có hạn giờ (`BASELINE_STDIN_TIMEOUT`, mặc định 5 s), khoá kho t
 Đầu vào được kiểm chặt (fail-closed): cờ (`merge_confirmed`, `at_safe_point`, `next_task_dependent`…) phải là `true`/`false` thật — chuỗi
 `"false"` bị từ chối (exit 2); số không hữu hạn (NaN/Infinity) coi như không đo được. Checkpoint chỉ giữ khoá trong schema (khoá lạ bị bỏ),
 khoá mang tên bí mật (`*_key`, `token`, `password`…) bị che cả giá trị, cùng mẫu token phổ biến (GitHub, GitLab, AWS, Google, Stripe, npm,
-Slack, JWT, `user:pass@` trong URL). Che bí mật là lưới an toàn, không phải giấy phép đưa bí mật vào checkpoint.
-Gộp: object gộp theo khoá; **list bị thay nguyên** (gửi `merged_prs` thì gửi đủ danh sách). Phần tử list chỉ được là chuỗi/số/bool/null — object lồng bị từ chối (exit 2).
+Slack, JWT, `user:pass@` trong URL). Trong văn bản, `khoá=giá trị` viết liền hoặc giá trị trong nháy bị che từ 4 ký tự; dạng
+có khoảng trắng (`token: …`, dễ là câu văn) chỉ che khi giá trị giống bí mật: có số ≥ 6, ≥ 16 ký tự, pha hoa/thường ≥ 8, hoặc có ký hiệu ≥ 6
+(`password: supersecret` vẫn lọt). Che bí mật là lưới an toàn, không phải giấy phép đưa bí mật vào checkpoint.
+Gộp: object gộp theo khoá; **list bị thay nguyên** (gửi `merged_prs` thì gửi đủ danh sách). Phần tử list chỉ được là chuỗi/số/bool/null — object lồng bị từ chối (exit 2); checkpoint cũ đã lỡ chứa object lồng thì phần tử đó bị bỏ khi ghi lần sau (ghi sự kiện `checkpoint_scrubbed`), không chặn ghi.
 
 ## 5. Triển khai theo pha
 1. **Observe-only (hiện tại)**: `decide` chỉ khuyến nghị, `enforce` luôn `false`; agent vẫn checkpoint theo §6b.
