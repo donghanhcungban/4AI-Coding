@@ -71,7 +71,7 @@ stdin có hạn giờ (`BASELINE_STDIN_TIMEOUT`, mặc định 5 s), khoá kho t
 `"false"` bị từ chối (exit 2); số không hữu hạn (NaN/Infinity) coi như không đo được. Checkpoint chỉ giữ khoá trong schema (khoá lạ bị bỏ),
 khoá mang tên bí mật (`*_key`, `token`, `password`…) bị che cả giá trị, cùng mẫu token phổ biến (GitHub, GitLab, AWS, Google, Stripe, npm,
 Slack, JWT, `user:pass@` trong URL). Che bí mật là lưới an toàn, không phải giấy phép đưa bí mật vào checkpoint.
-Gộp: object gộp theo khoá; **list bị thay nguyên** (gửi `merged_prs` thì gửi đủ danh sách).
+Gộp: object gộp theo khoá; **list bị thay nguyên** (gửi `merged_prs` thì gửi đủ danh sách). Phần tử list chỉ được là chuỗi/số/bool/null — object lồng bị từ chối (exit 2).
 
 ## 5. Triển khai theo pha
 1. **Observe-only (hiện tại)**: `decide` chỉ khuyến nghị, `enforce` luôn `false`; agent vẫn checkpoint theo §6b.

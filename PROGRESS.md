@@ -1,14 +1,15 @@
 # PROGRESS.md — Base-AI-Coding
 
-> Cập nhật: 2026-11-28 · Nhánh: seeker/optimistic-cray-vg4qfx
+> Cập nhật: 2026-11-28 · Nhánh: main
 
 ## Đang làm
-- Vòng đời context (UACM-lite) trên nhánh `seeker/optimistic-cray-vg4qfx`: đã đẩy, chưa mở PR (chờ người dùng yêu cầu). Trước đó: Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#13 (trừ #1 đóng); #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
+- Không có việc dở. Vòng đời context (UACM-lite) đã merge (#15, observe-only). Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#15 (trừ #1 đóng); #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
 
 ## Tiếp theo
 1. Khi có PR Dependabot nâng ruff (đã xong #11): luật mặc định đổi theo phiên bản — CI `lint` đỏ thì sửa lỗi mới trong cùng PR, không tắt luật.
 2. Sửa `pre-bash-guard`: thêm ca vào `tests/test_guard.py` cả hai chiều (chặn/cho qua) và cho reviewer tìm đường lách so với bản ở main. Giới hạn đã biết: guard chỉ thấy dòng lệnh — biến `RIPGREP_CONFIG_PATH`/`GREP_OPTIONS` đặt sẵn trong profile shell thì không thấy; `permissions.deny` mới là hàng rào chính.
-3. Thêm script/test Baseline mới: thêm dòng `# baseline-file: base-ai-coding`, khai báo trong `BASELINE_SH`/`BASELINE_PY`/`BASELINE_TESTS` (`scripts/gate.sh`) và danh sách `files` của `install.sh` — `tests/test_install.py` khoá cả hai.
+3. Pilot UACM-lite: dùng `decide` ở chế độ observe-only vài phiên, ghi khuyến nghị so với thực tế trước khi đặt `observe_only: false`.
+4. Thêm script/test Baseline mới: thêm dòng `# baseline-file: base-ai-coding`, khai báo trong `BASELINE_SH`/`BASELINE_PY`/`BASELINE_TESTS` (`scripts/gate.sh`) và danh sách `files` của `install.sh` — `tests/test_install.py` khoá cả hai.
 
 ## Quyết định
 - 2026-11-28 Chỉ lấy phần cơ bản, bỏ engine `xt.py`/guard lớn; guard viết lại gọn, chỉ dùng thư viện chuẩn.
@@ -25,5 +26,5 @@
 - 2026-11-28 (người dùng xác nhận) Mặc định cho phép mọi lệnh Bash, chỉ chặn lệnh cấm (`permissions.deny` + guard); cài sang dự án đích giữ nguyên mặc định này (đã nêu ở `docs/cai-dat.md`).
 
 ## Bàn giao phiên
-- 2026-11-28 · Commit cuối trên main: `2766a7f` (#13) · Nhánh: main · CI: xanh 7/7, gate cục bộ exit 0 (31 test) · Đang chặn: không · Câu hỏi cần người: không
+- 2026-11-28 · Commit cuối trên main: `00de14d` (#15) · Nhánh: main · CI: xanh 7/7, gate cục bộ exit 0 (61 test) · Review độc lập #15: APPROVE tại head `6d6a68d`; thread bảo mật (prompt injection qua checkpoint brief) đã sửa, để mở chờ chủ repo đóng · Đang chặn: không · Câu hỏi cần người: không
 - Dọn tay (permission từ chối khi agent xoá): worktree `/tmp/pr12wt2` và bản chép tạm trong scratchpad — không ảnh hưởng repo.

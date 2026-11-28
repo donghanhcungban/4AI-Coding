@@ -61,7 +61,10 @@ SECRET_PATTERNS = [re.compile(p) for p in (
     r"eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}",  # JWT
     r"(?<=://)[^/\s:@]+:[^/\s@]+(?=@)",  # user:pass trong URL
     r"(?i)\bbearer\s+[A-Za-z0-9._\-]{16,}",
-    r"(?i)\b(?:api[_-]?key|access[_-]?key|token|secret|password|passwd)[\"']?\s*[=:]\s*[\"']?[^\s\"',}]{6,}",
+    # "khoá: giá trị" — giá trị phải giống bí mật (có chữ số và >= 6 ký tự, hoặc >= 16 ký tự) để không che câu văn
+    # như "fix token: expiry". Giá trị ngắn không số (password=abc) vẫn lọt: che bí mật chỉ là lưới an toàn.
+    (r"(?i)\b(?:api[_-]?key|access[_-]?key|token|secret|password|passwd)[\"']?\s*[=:]\s*[\"']?"
+     r"(?:(?=[^\s\"',}]*\d)[^\s\"',}]{6,}|[^\s\"',}]{16,})"),
 )]
 # Khoá mang tên bí mật: che cả giá trị (không khớp *_tokens như active_tokens).
 SECRET_KEY = re.compile(r"(?i)(?:^|[_-])(?:api[_-]?key|access[_-]?key|private[_-]?key|token|secret|password|passwd|credentials?)$")
@@ -364,8 +367,11 @@ def validate_checkpoint(cp):
                     errs.append(f"{path}.{k}: thiếu")
                 else:
                     walk(t, val[k], f"{path}.{k}")
-        elif isinstance(tpl, list) and not isinstance(val, list):
-            errs.append(f"{path}: cần list")
+        elif isinstance(tpl, list):
+            if not isinstance(val, list):
+                errs.append(f"{path}: cần list")
+            elif any(isinstance(x, (dict, list)) for x in val):  # prune không đi vào list: chặn object lồng ở đây
+                errs.append(f"{path}: phần tử list chỉ được là chuỗi/số/bool/null, không lồng object/list")
         elif isinstance(tpl, str) and not isinstance(val, str):
             errs.append(f"{path}: cần chuỗi")
         elif isinstance(tpl, int) and not isinstance(tpl, bool) and (isinstance(val, bool) or not isinstance(val, int)):
@@ -485,7 +491,7 @@ def brief(cp):
     g, w = cp["git"], cp["work"]
 
     def sha(v):
-        return v[:8] if isinstance(v, str) and re.fullmatch(r"[0-9a-f]{4,64}", v) else "-"
+        return v[:8].lower() if isinstance(v, str) and re.fullmatch(r"[0-9a-fA-F]{4,64}", v) else "-"
     return (f"{BRIEF_LABEL} rev {_clip(cp['state_revision'], 12)} ({_clip(cp['trigger'], 24)}, {_clip(cp['created_at'], 24)}) · "
             f"repo {_clip(cp['repo'], 100)} · head {sha(g['head_sha'])} · merge cuối {sha(g['last_merge_sha'])} · "
             f"việc: {_clip(w['current_task_id'])} · tiếp: {_clip(w['next_action'], 160)}")
