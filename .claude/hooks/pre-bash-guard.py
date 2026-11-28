@@ -107,7 +107,7 @@ _ARG_OPTS = {
            "--type-not", "--glob", "--iglob", "--encoding", "--replace", "--threads", "--max-columns"},
 }
 _SEG = re.compile(r"""([;&|\n]+)""")
-_NO_NAMES = re.compile(r"""[\\$`{}()]|>&|<&|&>""")
+_NO_NAMES = re.compile(r"""[\\$`{}()<>]""")  # có chuyển hướng/mở rộng → không đoán token
 _QUOTED_SEP = re.compile(r"""(?:"(?:[^"\\]|\\.)*"|'[^']*')""")
 
 
@@ -156,7 +156,7 @@ def _names_only(seg: str) -> str:
 
 
 def names_only(code: str) -> str:
-    # `\`, mở rộng của shell ($, {…}, backtick, (…)), chuyển hướng `>&`/`<&`/`&>`, hoặc dấu tách nằm trong nháy
+    # `\`, mở rộng của shell ($, {…}, backtick, (…)), mọi chuyển hướng `<`/`>`, hoặc dấu tách nằm trong nháy
     # làm phép tách/đoán token sai → giữ nguyên văn.
     if _NO_NAMES.search(code) or any(_SEG.search(q.group(0)) for q in _QUOTED_SEP.finditer(code)):
         return code

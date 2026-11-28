@@ -99,6 +99,7 @@ class GuardBlocks(unittest.TestCase):
             # Mở rộng của shell / chuyển hướng có & làm rối token.
             "cat >&grep .env", "grep -{i,eKEY} .env", "E=eKEY; grep -$E .env", "grep -$'e'KEY .env",
             "cat ${x:-|grep .env }", "cat <&3 .env",
+            "grep <.env KEY", "grep 0<.env KEY", "grep -i <.env KEY", "rg <.env KEY", "grep KEY <.env",
         ]:
             with self.subTest(cmd=cmd):
                 self.assertEqual(run_guard(cmd), 2)
