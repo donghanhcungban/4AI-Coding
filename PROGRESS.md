@@ -3,12 +3,12 @@
 > Cập nhật: 2026-11-28 · Nhánh: seeker/intelligent-ride-pmk5gs
 
 ## Đang làm
-- Không có việc dở. Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#8; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
+- Không có việc dở. Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#9; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
 
 ## Tiếp theo
-1. Nâng ruff: chỉ đổi `RUFF_VERSION` ở `.github/workflows/ci.yml` (luật mặc định đổi theo phiên bản — sửa lỗi mới cùng PR).
+1. PR Dependabot nâng ruff (`.github/lint/requirements.txt`): luật mặc định đổi theo phiên bản — CI `lint` đỏ thì sửa lỗi mới trong cùng PR, không tắt luật.
 2. Sửa `pre-bash-guard`: thêm ca vào `tests/test_guard.py` cả hai chiều (chặn/cho qua) và cho reviewer tìm đường lách so với bản ở main. Giới hạn đã biết: guard chỉ thấy dòng lệnh — biến `RIPGREP_CONFIG_PATH`/`GREP_OPTIONS` đặt sẵn trong profile shell thì không thấy; `permissions.deny` mới là hàng rào chính.
-3. Thêm script Baseline mới: khai báo trong `BASELINE_SH`/`BASELINE_PY` (`scripts/gate.sh`) và danh sách `files` của `install.sh` — `tests/test_install.py` khoá vế đầu.
+3. Thêm script Baseline mới: khai báo trong `BASELINE_SH`/`BASELINE_PY` (`scripts/gate.sh`) và danh sách `files` của `install.sh` — `tests/test_install.py` khoá cả hai.
 
 ## Quyết định
 - 2026-11-28 Chỉ lấy phần cơ bản, bỏ engine `xt.py`/guard lớn; guard viết lại gọn, chỉ dùng thư viện chuẩn.
@@ -17,7 +17,7 @@
 - 2026-11-28 (người dùng yêu cầu) Cho phép mọi Bash + thao tác file trong repo không hỏi; hàng rào còn lại: `permissions.deny`, `pre-bash-guard` (lệnh cấm, đọc/chép bí mật), `pre-edit-guard` deny ghi bí mật. Lớp HỎI của `pre-edit-guard` (CI/hook/quyền, migration, làm yếu test) TẮT theo yêu cầu; bật lại: `BASELINE_EDIT_GUARD_ASK=1`. Hệ quả: lỗ của guard không còn người duyệt chặn — CI + review là lớp cuối. `install.sh` chép quyền này sang dự án đích.
 - 2026-11-28 Guard chặn `git reset --hard` và `git clean -f` (mất việc chưa commit) — nới nếu quá phiền, ghi lý do.
 - 2026-11-28 Đã xác minh trên code.claude.com/docs: `autoCompactWindow`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, frontmatter `maxTurns`/`effort`, stdout PreCompact đều hợp lệ.
-- 2026-11-28 Ruff luật mặc định, chỉ lint Python của Baseline (`BASELINE_PY` + file test của Baseline); CI ghim `RUFF_VERSION` và đỏ nếu thiếu ruff; cục bộ thiếu ruff thì cảnh báo. Lỗi có sẵn sửa thật, chỉ `noqa: BLE001` ở 2 chỗ fail-open có chủ đích của hook.
+- 2026-11-28 Ruff luật mặc định, chỉ lint Python của Baseline (`BASELINE_PY` + file test của Baseline); CI ghim ở `.github/lint/requirements.txt` và đỏ nếu thiếu ruff; cục bộ thiếu ruff thì cảnh báo. Lỗi có sẵn sửa thật, chỉ `noqa: BLE001` ở 2 chỗ fail-open có chủ đích của hook.
 - 2026-11-28 `gate.sh` shell/lint chỉ kiểm file của Baseline (script của dự án đích kiểm ở `project_checks`); `install.sh` không cài hook khi đã có `core.hooksPath` (kể cả rỗng: git 2.43 vẫn coi là đặt, trỏ `./`).
 - 2026-11-28 Luật bí mật của guard bỏ qua token chỉ nêu tên: PATTERN đầu của grep/rg và giá trị LOẠI TRỪ (`--exclude`, `--exclude-dir`, glob `!x` của rg), chỉ với grep/rg/tar/rsync. `--include`/`--glob` dương chọn file để đọc nên vẫn chặn. Có `\`, `$`, `{}`, `()`, `<>`, backtick, dấu tách trong nháy, hoặc `RIPGREP_CONFIG_PATH`/`GREP_OPTIONS` → so nguyên văn. Heredoc đưa vào trình thông dịch vẫn không kiểm được nội dung — `permissions.deny` mới là hàng rào chính.
 
