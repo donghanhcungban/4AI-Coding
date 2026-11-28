@@ -66,8 +66,8 @@ SECRET_PATTERNS = [re.compile(p) for p in (
     r"(?<=://)[^/\s:@]+:[^/\s@]+(?=@)",  # user:pass trong URL
     r"(?i)\bbearer\s+[A-Za-z0-9._\-]{16,}",
     # "khoá=giá trị" viết liền hoặc giá trị trong nháy là phép gán: che mọi giá trị >= 4 ký tự (trừ cờ true/false/null/none);
-    # trong nháy thì che tới nháy đóng — nháy đóng phải đứng trước dấu tách/cuối chuỗi, không thì coi là câu văn có nháy.
-    _SECRET_WORD + r"\s*[=:]\s*(?![\"']" + _FLAG + r"[\"'])(?:\"[^\"\n]{4,}\"|'[^'\n]{4,}')(?![^\s,;}\])])",
+    # trong nháy thì che tới nháy kế tiếp (câu văn có nháy lẻ có thể bị che lố — nghiêng về an toàn hơn để lọt).
+    _SECRET_WORD + r"\s*[=:]\s*(?![\"']" + _FLAG + r"[\"'])(?:\"[^\"\n]{4,}\"|'[^'\n]{4,}')",
     _SECRET_WORD + r"[=:][\"']?(?!" + _FLAG + "(?!" + _SECRET_VAL + "))" + _SECRET_VAL + "{4,}",
     _SECRET_WORD + r"\s*[=:]\s*[\"'](?!" + _FLAG + "(?!" + _SECRET_VAL + "))" + _SECRET_VAL + "{4,}",
     # "khoá: giá trị" có khoảng trắng dễ là câu văn ("fix token: expiry"): chỉ che khi giá trị giống bí mật —

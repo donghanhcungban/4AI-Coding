@@ -3,7 +3,7 @@
 > Cập nhật: 2026-11-28 · Nhánh: main
 
 ## Đang làm
-- PR #19 (nháp): trả 4 nợ 🟢 của review #17 (cờ `use_token=false` không bị che, nháy đóng phải đứng trước dấu tách, URL chỉ miễn khi mở đầu bằng `scheme://`, tài liệu nói đúng phạm vi che). Đã merge: #17 (checkpoint cũ không tắc ghi; che mật khẩu dạng gán, tiền tố `DB_PASSWORD`, giá trị trong nháy), #18 (bàn giao). Tối ưu token theo bằng chứng đã merge (#16: `docs/toi-uu-token.md`, `AGENTS.md` §3). Vòng đời context (UACM-lite) đã merge (#15, observe-only). Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#18; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
+- PR #19 (nháp): trả 4 nợ 🟢 của review #17 (cờ `use_token=false` không bị che, URL chỉ miễn khi mở đầu bằng `scheme://`, tài liệu nói đúng phạm vi che). Đã merge: #17 (checkpoint cũ không tắc ghi; che mật khẩu dạng gán, tiền tố `DB_PASSWORD`, giá trị trong nháy), #18 (bàn giao). Tối ưu token theo bằng chứng đã merge (#16: `docs/toi-uu-token.md`, `AGENTS.md` §3). Vòng đời context (UACM-lite) đã merge (#15, observe-only). Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#18; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
 
 ## Tiếp theo
 1. Khi có PR Dependabot nâng ruff (đã xong #11): luật mặc định đổi theo phiên bản — CI `lint` đỏ thì sửa lỗi mới trong cùng PR, không tắt luật.

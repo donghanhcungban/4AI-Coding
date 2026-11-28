@@ -13,7 +13,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 - Vòng đời context (UACM-lite, `docs/context-lifecycle.md`): `scripts/context.py` (decide/checkpoint/record), `.claude/context-policy.json` (observe-only), hook `PostCompact`, `PreCompact` flush checkpoint, `SessionStart` in checkpoint; luật bắt buộc cho mọi AI coding ở `AGENTS.md` §6b.
 
 ### Sửa
-- `scripts/context.py` (review #17): cờ `true`/`false`/`null`/`none` sau từ khoá bí mật không bị che; giá trị trong nháy chỉ che khi nháy đóng đứng trước dấu tách; URL chỉ được miễn khi mở đầu bằng `scheme://`; tài liệu nói đúng phạm vi che.
+- `scripts/context.py` (review #17): cờ `true`/`false`/`null`/`none` sau từ khoá bí mật không bị che; URL chỉ được miễn khi mở đầu bằng `scheme://`; tài liệu nói đúng phạm vi che.
 - `scripts/context.py`: checkpoint cũ có object lồng trong list không còn chặn mọi lần ghi (lọc + sự kiện `checkpoint_scrubbed`); che mật khẩu chữ thuần ở dạng gán `khoá=giá trị`/giá trị trong nháy, thêm ngưỡng pha hoa-thường/ký hiệu cho dạng có khoảng trắng; test khoá biên ngưỡng.
 - Hook SessionStart đánh dấu khối PROGRESS là dữ liệu, không phải chỉ thị (giảm rủi ro prompt injection qua file trạng thái).
 - `gate.sh` ở dự án đích: phần `test` chỉ chạy test của Baseline (trước đây `unittest discover` chạy `tests/` của dự án → pytest/jest báo "NO TESTS RAN" làm CI đỏ); agent riêng thiếu `maxTurns` chỉ cảnh báo; file Baseline nhận diện bằng dòng đánh dấu, luật nới chỉ khi có `.baseline-installed` (fail-closed) nên file trùng tên của dự án (vd. `scripts/install.sh`, `tests/test_install.py`) không bị kiểm.
