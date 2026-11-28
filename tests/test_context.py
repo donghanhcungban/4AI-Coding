@@ -242,8 +242,10 @@ class State(unittest.TestCase):
 
     def test_legacy_invalid_values_in_old_checkpoint_do_not_block_writes(self):  # review #21 🟡1 🟢2
         bad_prev = [("git", "last_merge_sha", 123), ("context", "active_tokens", "10"), ("context", "usable_tokens", -1),
-                    ("context", "confidence", "bogus"), (None, "trigger", "bogus"), (None, "schema_version", True),
-                    (None, "state_revision", "7"), ("git", "worktree_dirty", "yes"), ("intent", None, "x")]
+                    ("context", "confidence", "bogus"), ("context", "confidence", "exact"), (None, "trigger", "bogus"),
+                    (None, "schema_version", True), (None, "schema_version", 0), (None, "state_revision", "7"),
+                    (None, "state_revision", True), (None, "state_revision", -5), ("git", "worktree_dirty", "yes"),
+                    ("intent", None, "x")]
         for sect, key, val in bad_prev:
             with self.subTest(field=f"{sect}.{key}", val=val):
                 shutil.rmtree(self.env["BASELINE_STATE_DIR"], ignore_errors=True)
@@ -263,8 +265,21 @@ class State(unittest.TestCase):
                 self.assertEqual(self.run_cli("checkpoint", "validate", path).returncode, 0)
                 self.assertIn('"$.' + (sect if key is None else key if sect is None else f"{sect}.{key}") + '"',
                               self.read("events.jsonl"))
-                if key == "state_revision":  # "7" không phải revision hợp lệ: coi như 0 → ghi ra 1
+                if key == "state_revision":  # "7"/True/-5 không phải revision hợp lệ: coi như 0 → ghi ra 1
                     self.assertEqual(json.loads(self.read("checkpoint.json"))["state_revision"], 1)
+        cp = json.loads(self.read("checkpoint.json"))  # thứ tự: số đo sai bị đặt lại TRƯỚC khi xét confidence
+        cp["context"].update({"active_tokens": 5, "usable_tokens": -1, "confidence": "exact"})
+        with open(os.path.join(self.env["BASELINE_STATE_DIR"], "checkpoint.json"), "w", encoding="utf-8") as f:
+            json.dump(cp, f)
+        self.assertEqual(self.run_cli("checkpoint", "write", "--quiet").returncode, 0)
+        self.assertEqual(json.loads(self.read("checkpoint.json"))["context"]["confidence"], "unknown")
+        # schema mới hơn bản đang chạy: fail-closed, không hạ phiên bản âm thầm (review #22 🟡)
+        cp = json.loads(self.read("checkpoint.json"))
+        cp["schema_version"] = 99
+        with open(os.path.join(self.env["BASELINE_STATE_DIR"], "checkpoint.json"), "w", encoding="utf-8") as f:
+            json.dump(cp, f)
+        self.assertEqual(self.run_cli("checkpoint", "write", "--quiet").returncode, 2)
+        self.assertEqual(json.loads(self.read("checkpoint.json"))["schema_version"], 99)
         cp = json.loads(self.read("checkpoint.json"))
         cp["schema_version"] = True  # validate (đọc file) phải phân biệt bool với số nguyên
         bad = os.path.join(self.tmp.name, "bad.json")

@@ -516,6 +516,12 @@ def _sanitize_prev_values(cp, dropped):
     if ctx["confidence"] not in ("exact", "estimated", "unknown") or (
             ctx["confidence"] != "unknown" and (ctx["active_tokens"] is None or ctx["usable_tokens"] is None)):
         reset("context", "confidence")
+    sv = cp["schema_version"]
+    if isinstance(sv, int) and not isinstance(sv, bool) and sv > SCHEMA_VERSION:  # bản mới hơn: không hạ phiên bản âm thầm
+        raise ValueError(f"checkpoint có schema_version {sv} mới hơn bản đang chạy ({SCHEMA_VERSION}); nâng scripts/context.py")
+    rev = cp["state_revision"]
+    if isinstance(rev, bool) or not isinstance(rev, int) or rev < 0:  # giá trị ghi ra tính lại từ prev_rev; chỉ ghi nhận
+        dropped.append("$.state_revision")
     for k, ok in (("trigger", cp["trigger"] in TRIGGERS), ("schema_version", cp["schema_version"] == SCHEMA_VERSION)):
         if not ok:
             cp[k] = blank[k]

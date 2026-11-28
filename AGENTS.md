@@ -41,7 +41,7 @@
 - Trunk-based: nhánh ngắn → PR → **squash merge**; tiêu đề PR/commit theo Conventional Commits (`feat:`, `fix:`, `docs:`…).
 - Merge **ghim head**: `gh pr merge <N> --squash --match-head-commit <SHA>` sau khi CI xanh. Không `--auto`.
 - Merge chỉ khi: CI xanh + (PR rủi ro cao: đã review độc lập ở đúng head đó).
-- **Đạt thì tự merge** (người dùng đặt 2026-11-28): CI xanh ở head + review theo bảng điều kiện (`docs/git-merge.md`) không còn 🔴 ở đúng head đó + 🟡/🟢 chưa sửa đã ghi vào `DEBT.md` → agent merge ngay, không hỏi lại (cả PR rủi ro cao). Vẫn ghim head, không `--auto`.
+- **Đạt thì tự merge** (người dùng đặt 2026-11-28): CI xanh ở head + review theo bảng điều kiện (`docs/git-merge.md`) không còn 🔴 ở đúng head đó + 🟡/🟢 chưa sửa đã ghi vào `DEBT.md` + PR không có review REQUEST CHANGES đang mở (`reviewDecision`) → agent merge ngay, không hỏi lại (cả PR rủi ro cao). Vẫn ghim head, không `--auto`.
 - Mở PR ở dạng nháp (`--draft`); chờ CI thì làm lát độc lập kế tiếp, không ngồi chờ.
 
 ## 5. Điều phối (chi tiết: `docs/dieu-phoi.md`)
