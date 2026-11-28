@@ -3,13 +3,12 @@
 > Cập nhật: 2026-11-28 · Nhánh: seeker/intelligent-ride-pmk5gs
 
 ## Đang làm
-- Không có việc dở. Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#7; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực.
+- Không có việc dở. Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#8; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
 
 ## Tiếp theo
-1. GitHub (người làm, chưa xác minh được từ phiên): tắt auto-merge; chỉ squash; bật secret scanning + push protection.
-2. Nâng ruff: chỉ đổi `RUFF_VERSION` ở `.github/workflows/ci.yml` (luật mặc định đổi theo phiên bản — sửa lỗi mới cùng PR).
-3. Sửa `pre-bash-guard`: thêm ca vào `tests/test_guard.py` cả hai chiều (chặn/cho qua) và cho reviewer tìm đường lách so với bản ở main. Giới hạn đã biết: guard chỉ thấy dòng lệnh — biến `RIPGREP_CONFIG_PATH`/`GREP_OPTIONS` đặt sẵn trong profile shell thì không thấy; `permissions.deny` mới là hàng rào chính.
-4. Thêm script Baseline mới: khai báo trong `BASELINE_SH`/`BASELINE_PY` (`scripts/gate.sh`) và danh sách `files` của `install.sh` — `tests/test_install.py` khoá vế đầu.
+1. Nâng ruff: chỉ đổi `RUFF_VERSION` ở `.github/workflows/ci.yml` (luật mặc định đổi theo phiên bản — sửa lỗi mới cùng PR).
+2. Sửa `pre-bash-guard`: thêm ca vào `tests/test_guard.py` cả hai chiều (chặn/cho qua) và cho reviewer tìm đường lách so với bản ở main. Giới hạn đã biết: guard chỉ thấy dòng lệnh — biến `RIPGREP_CONFIG_PATH`/`GREP_OPTIONS` đặt sẵn trong profile shell thì không thấy; `permissions.deny` mới là hàng rào chính.
+3. Thêm script Baseline mới: khai báo trong `BASELINE_SH`/`BASELINE_PY` (`scripts/gate.sh`) và danh sách `files` của `install.sh` — `tests/test_install.py` khoá vế đầu.
 
 ## Quyết định
 - 2026-11-28 Chỉ lấy phần cơ bản, bỏ engine `xt.py`/guard lớn; guard viết lại gọn, chỉ dùng thư viện chuẩn.
@@ -23,4 +22,4 @@
 - 2026-11-28 Luật bí mật của guard bỏ qua token chỉ nêu tên: PATTERN đầu của grep/rg và giá trị LOẠI TRỪ (`--exclude`, `--exclude-dir`, glob `!x` của rg), chỉ với grep/rg/tar/rsync. `--include`/`--glob` dương chọn file để đọc nên vẫn chặn. Có `\`, `$`, `{}`, `()`, `<>`, backtick, dấu tách trong nháy, hoặc `RIPGREP_CONFIG_PATH`/`GREP_OPTIONS` → so nguyên văn. Heredoc đưa vào trình thông dịch vẫn không kiểm được nội dung — `permissions.deny` mới là hàng rào chính.
 
 ## Bàn giao phiên
-- Commit cuối trên nhánh chính: xem `git log -1 origin/main` · Đang chặn: không · Câu hỏi cần người: cài đặt GitHub (mục 1)
+- Commit cuối trên nhánh chính: xem `git log -1 origin/main` · Đang chặn: không · Câu hỏi cần người: không
