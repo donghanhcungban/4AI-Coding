@@ -30,7 +30,7 @@ cd 4AI-Coding
 | 12 nguyên tắc bất biến | [docs/nguyen-tac.md](docs/nguyen-tac.md) |
 | Mẫu PLAN/SPEC/POST-MORTEM/RUNBOOK/ADR | [docs/templates/](docs/templates/) |
 
-Gồm 8 agent (`explore`, `researcher`, `executor-mech`, `executor`, `executor-deep`, `reviewer`, `reviewer-alt`, `acceptance-author`), 10 skill (`/handover` `/review` `/gate` `/debug` `/tdd` `/research` `/adr` `/incident` `/upgrade` `/migrate-db`), hook chặn lệnh nguy hiểm + chặn nới cấu hình/ghi bí mật, CI (`quality`, `pr-title`, `gitleaks`).
+Gồm 8 agent (`explore`, `researcher`, `executor-mech`, `executor`, `executor-deep`, `reviewer`, `reviewer-alt`, `acceptance-author`), 10 skill (`/handover` `/review` `/gate` `/debug` `/tdd` `/research` `/adr` `/incident` `/upgrade` `/migrate-db`), hook chặn lệnh nguy hiểm + chặn ghi/đọc bí mật (lớp hỏi khi nới cấu hình: tắt mặc định, bật bằng `BASELINE_EDIT_GUARD_ASK=1`), CI (`quality`, `pr-title`, `gitleaks`).
 
 ## Đóng góp / Contributing
 

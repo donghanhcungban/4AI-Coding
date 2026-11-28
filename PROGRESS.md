@@ -1,14 +1,15 @@
 # PROGRESS.md — 4AI-Coding
 
-> Cập nhật: 2026-11-28 · Nhánh: seeker/intelligent-ride-pmk5gs (gộp PR #1 + bản vá audit)
+> Cập nhật: 2026-11-28 · Nhánh: seeker/intelligent-ride-pmk5gs
 
 ## Đang làm
-- PR gộp `feat/baseline-extras` (#1) + bản vá audit: guard, edit-guard, `scripts/gate.sh`, install.sh. Chờ CI + review lại ở head mới, rồi squash merge ghim head.
+- PR nhỏ trả nợ review: AGENTS.md §5b + README mô tả đúng lớp hỏi pre-edit-guard (tắt mặc định); `git-hooks/commit-msg` dự phòng `wc -m` khi thiếu python3. PR #2 đã squash merge (9203abd), #1 đã đóng.
 
 ## Tiếp theo
-1. Merge xong → đóng #1 (đã nằm trong PR gộp), xoá nhánh `feat/agents-ci-quality`, `feat/baseline-extras`.
+1. (người làm) Xoá nhánh từ xa `feat/agents-ci-quality`, `feat/baseline-extras` trên GitHub — guard chặn xoá nhánh từ xa có chủ đích.
 2. GitHub (người làm): import `.github/rulesets/main.json` khi `quality`, `pr-title`, `gitleaks` xanh trên main; tắt auto-merge; chỉ squash; bật secret scanning + push protection.
-3. Ruff 0.16 mặc định báo 9 lỗi có sẵn (BLE001, SIM115, PLW1510) — quyết định có đưa ruff vào `gate.sh` không.
+3. (tuỳ chọn) Luật đọc bí mật của `pre-bash-guard` chặn nhầm lệnh chỉ nhắc tên file env (vd. `grep` trong `.gitignore`, `tar --exclude`, cả văn bản trong heredoc) — nới có kèm test.
+4. Ruff 0.16 mặc định báo 9 lỗi có sẵn (BLE001, SIM115, PLW1510) — quyết định có đưa ruff vào `gate.sh` không.
 
 ## Quyết định
 - 2026-11-28 Chỉ lấy phần cơ bản, bỏ engine `xt.py`/guard lớn; guard viết lại gọn, chỉ dùng thư viện chuẩn.
@@ -19,4 +20,4 @@
 - 2026-11-28 Đã xác minh trên code.claude.com/docs: `autoCompactWindow`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, frontmatter `maxTurns`/`effort`, stdout PreCompact đều hợp lệ.
 
 ## Bàn giao phiên
-- Commit cuối trên nhánh chính: xem `git log -1 origin/main` · Đang chặn: không · Câu hỏi cần người: ruleset (mục 2), ruff (mục 3)
+- Commit cuối trên nhánh chính: xem `git log -1 origin/main` · Đang chặn: không · Câu hỏi cần người: ruleset (mục 2), ruff (mục 4)
