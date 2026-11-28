@@ -8,7 +8,7 @@
 được nêu là *thất bại đắt*: agent kẹt ở việc không giải được và cứ thử tiếp (SWE-Effi 2025). Vì vậy nên ưu tiên **dừng sớm khi
 kẹt** và **kiểm bằng lệnh tất định** trước khi cắt chữ trong prompt.
 
-## 1. Mười đòn bẩy, xếp theo tác động
+## 1. Mười đòn bẩy (thứ tự ưu tiên đề xuất, không phải xếp hạng đã đo)
 | # | Làm gì | Vì sao (bằng chứng) |
 |---|---|---|
 | 1 | **Kiểm bằng lệnh** (test/lint/typecheck) sau mỗi thay đổi; đỏ thì đọc đúng dòng lỗi | Khi được cấp test viết tay, TDFlow đạt 88,8% SWE-bench Lite (so với hệ khác, không phải thí nghiệm có/không test). Lệnh tất định rẻ hơn bắt model đọc lại để tự rà |
@@ -81,7 +81,7 @@ là ranh giới bảo mật (terminal/tool của agent vẫn đọc được) �
 | Hong, Troynikov, Huber — "Context Rot", trychroma.com/research/context-rot (2025) | Báo cáo NCC | 18 model kém đi khi input dài; bản tập trung thắng bản đầy đủ |
 | Liu et al. — "Lost in the Middle", arXiv:2307.03172 | Peer-review (TACL) | Thông tin ở giữa context bị dùng kém hơn đầu/cuối |
 | Gloaguen et al. — "Evaluating AGENTS.md", arXiv:2602.11988 | Preprint 2026 | Không tăng tỉ lệ giải nhìn chung; chi phí tăng > 20%; quy ước không chuẩn thì có ích |
-| Lulla et al. — "Impact of AGENTS.md on Efficiency", arXiv:2601.20404 | Preprint 2026 | 124 PR: thời gian −28,6%, token output −16,6%, hoàn thành tương đương |
+| Lulla et al. — "Impact of AGENTS.md on Efficiency", arXiv:2601.20404 | Preprint 2026 | 124 PR, tương quan: thời gian chạy trung vị −28,6%, token output −16,6%, hoàn thành tương đương |
 | Sun et al. — "What Effort Level Should I Choose?", arXiv:2610.34491 | Preprint 2026 | Effort cao nhất tới 42× trên task dễ; bắt đầu thấp nhất rồi leo thang sau thất bại kiểm chứng: chất lượng ngang/hơn, rẻ hơn với đa số model thương mại |
 | Fan et al. — "SWE-Effi", arXiv:2509.09853 | Preprint 2025 | "Token snowball", thất bại đắt; hiệu quả phụ thuộc khớp scaffold–model |
 | Weinberger, Hozez — "Prompt-Induced Waste in Coding Agents", arXiv:2608.01347 | Preprint 2026 | Đo hiệu quả bằng chi phí trên task thành công; giá trị của can thiệp tiết kiệm thay đổi theo harness |
