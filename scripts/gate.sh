@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# baseline-file: base-ai-coding
 # Cổng chất lượng — MỘT nguồn cho cả cục bộ và CI (.github/workflows/ci.yml gọi đúng lệnh này).
 # Dùng: bash scripts/gate.sh [shell|config|lint|test|all]   (mặc định all). Exit ≠ 0 nếu có phần đỏ.
 # Dự án cài Baseline: thêm lệnh test/lint của dự án vào hàm project_checks bên dưới.
@@ -9,21 +10,43 @@ step() { echo "── $*"; }
 bad() { echo "✗ $*" >&2; fail=1; }
 
 # Chỉ file của Baseline: script riêng của dự án đích (scripts/*.py, *.sh khác) kiểm trong project_checks.
+# File của Baseline mang dòng đánh dấu BASELINE_MARK; file trùng tên của dự án đích (vd. scripts/install.sh,
+# tests/test_install.py riêng) không có dòng này nên được bỏ qua.
+BASELINE_MARK="baseline-file: base-ai-coding"
+is_baseline() { [ -f "$1" ] && grep -qxF "# $BASELINE_MARK" "$1"; }  # đúng nguyên dòng, không phải chuỗi con
 BASELINE_SH=(.claude/hooks/*.sh scripts/gate.sh scripts/install.sh git-hooks/*)
 BASELINE_PY=(.claude/hooks/*.py scripts/jobs.py)
+# Test của Baseline (không chép sang dự án đích; tests/ của dự án đích chạy trong project_checks).
+BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py)
+# Fail-closed: mặc định luật CHẶT (mọi agent có maxTurns, mọi file Baseline có dòng đánh dấu). Chỉ dự án đích mới
+# được nới, và chỉ khi có file .baseline-installed do install.sh ghi — xoá dòng đánh dấu không tắt được kiểm.
+BASELINE_SOURCE=1
+[ -f .baseline-installed ] && BASELINE_SOURCE=0
+
+mark_checks() {
+  step "mark: file Baseline mang dòng đánh dấu (file trùng tên của dự án được bỏ qua — có báo)"
+  local f
+  for f in "${BASELINE_SH[@]}" "${BASELINE_PY[@]}" "${BASELINE_TESTS[@]}"; do
+    [ -f "$f" ] || continue
+    is_baseline "$f" && continue
+    if [ "$BASELINE_SOURCE" = 1 ]; then bad "file Baseline thiếu dòng '# $BASELINE_MARK': $f"
+    else echo "⚠ bỏ qua $f: không có dòng đánh dấu (coi là file của dự án)"; fi
+  done
+}
 
 shell_checks() {
   step "shell: bash -n cho hook, script, git hook của Baseline"
   for f in "${BASELINE_SH[@]}"; do
-    [ -f "$f" ] || continue
+    is_baseline "$f" || continue
     bash -n "$f" || bad "cú pháp bash: $f"
   done
   for f in "${BASELINE_SH[@]}" "${BASELINE_PY[@]}"; do
-    [ -f "$f" ] && [ ! -x "$f" ] && bad "thiếu quyền chạy (chmod +x): $f"
+    is_baseline "$f" && [ ! -x "$f" ] && bad "thiếu quyền chạy (chmod +x): $f"
   done
 }
 
 config_checks() {
+  mark_checks
   step "config: JSON hợp lệ, giới hạn kích thước, frontmatter agent/skill"
   for f in .claude/settings.json .github/rulesets/*.json; do
     [ -f "$f" ] || continue
@@ -31,15 +54,19 @@ config_checks() {
   done
   [ "$(wc -l < AGENTS.md)" -le 200 ] || bad "AGENTS.md > 200 dòng"
   [ "$(wc -c < PROGRESS.md)" -le 8192 ] || bad "PROGRESS.md > 8 KB"
-  python3 - <<'PY' || fail=1
-import glob, re, sys
+  BASELINE_SOURCE=$BASELINE_SOURCE python3 - <<'PY' || fail=1
+import glob, os, re, sys
 bad = 0
+strict = os.environ.get("BASELINE_SOURCE") == "1"
 for f in sorted(glob.glob(".claude/agents/*.md") + glob.glob(".claude/skills/*/SKILL.md")):
     m = re.match(r"---\n(.*?)\n---\n", open(f, encoding="utf-8").read(), re.DOTALL)
     if not m or not re.search(r"^name:", m.group(1), re.M) or not re.search(r"^description:", m.group(1), re.M):
         print(f"✗ {f}: thiếu name/description", file=sys.stderr); bad = 1
     elif "/agents/" in f and not re.search(r"^maxTurns:", m.group(1), re.M):
-        print(f"✗ {f}: agent thiếu maxTurns", file=sys.stderr); bad = 1
+        if strict:
+            print(f"✗ {f}: agent thiếu maxTurns", file=sys.stderr); bad = 1
+        else:  # agent riêng của dự án đích: khuyến nghị, không chặn
+            print(f"⚠ {f}: agent thiếu maxTurns (khuyến nghị đặt để chặn vòng lặp dài)")
 sys.exit(bad)
 PY
   step "config: tệp được nhắc trong AGENTS.md/CLAUDE.md phải tồn tại"
@@ -50,16 +77,22 @@ PY
 }
 
 test_checks() {
-  step "test: unittest (guard, edit-guard, jobs.py)"
-  if [ -d tests ]; then python3 -m unittest discover -s tests || bad "unittest đỏ"; else echo "(không có tests/)"; fi
+  step "test: unittest của Baseline (guard, edit-guard, commit-msg, install)"
+  local mods=() t
+  for t in "${BASELINE_TESTS[@]}"; do is_baseline "$t" && mods+=("$t"); done
+  if [ ${#mods[@]} -gt 0 ]; then
+    python3 -m unittest "${mods[@]}" || bad "unittest đỏ"
+  else
+    echo "(không có test của Baseline — test của dự án chạy trong project_checks)"
+  fi
 }
 
 lint_checks() {
   step "lint: ruff (luật mặc định) cho Python của Baseline"
   # Chỉ file của Baseline; Python của dự án đích lint trong project_checks theo cấu hình riêng.
   local targets=() t
-  for t in "${BASELINE_PY[@]}" tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py; do
-    [ -f "$t" ] && targets+=("$t")
+  for t in "${BASELINE_PY[@]}" "${BASELINE_TESTS[@]}"; do
+    is_baseline "$t" && targets+=("$t")
   done
   [ ${#targets[@]} -gt 0 ] || { echo "(không có file Python của Baseline)"; return; }
   if command -v ruff >/dev/null 2>&1; then

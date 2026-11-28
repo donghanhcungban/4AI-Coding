@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# baseline-file: base-ai-coding
 """In số worker song song nên dùng cho tác vụ nặng (test/build) mà KHÔNG chiếm hết máy.
 
 Công thức (rút gọn từ X-Templates ADR-0112/0113, không dùng khay/lease):

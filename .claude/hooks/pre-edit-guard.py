@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# baseline-file: base-ai-coding
 """PreToolUse(Edit|Write|MultiEdit|NotebookEdit): chống "làm cổng xanh bằng cách nới cấu hình" và ghi bí mật.
 
   deny: ghi file bí mật (.env*, *.pem, *.key, secrets/, .npmrc, .pypirc, .netrc, .envrc, id_rsa*). LUÔN bật.

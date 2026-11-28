@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# baseline-file: base-ai-coding
 """PreToolUse(Bash): chặn hành động không đảo ngược. Chỉ dùng thư viện chuẩn. Fail-open khi payload lỗi.
 
 Exit 2 + stderr = chặn và báo lý do cho agent. Bị chặn là kết luận: không thử lệnh khác cho cùng hiệu ứng.

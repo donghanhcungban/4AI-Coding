@@ -1,3 +1,4 @@
+# baseline-file: base-ai-coding
 """Kiểm git-hooks/commit-msg. Chạy: python3 -m unittest discover -s tests"""
 import os
 import shutil

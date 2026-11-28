@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# baseline-file: base-ai-coding
 # Cài Base-AI-Coding vào một dự án: chép-nếu-chưa-có, không ghi đè. Dùng: install.sh <dự-án> [--plan]
 set -euo pipefail
 src="$(cd "$(dirname "$0")/.." && pwd)"
@@ -46,6 +47,12 @@ else
 ## Bàn giao phiên
 - Commit cuối trên nhánh chính: xem \`git log -1\` · Đang chặn: không · Câu hỏi cần người: không
 EOF
+fi
+# Dấu hiệu dự án đích: gate.sh nới luật (maxTurns chỉ cảnh báo, file trùng tên được bỏ qua) chỉ khi có file này.
+if [ -e "$dst/.baseline-installed" ]; then echo "giữ nguyên : .baseline-installed"
+else
+  echo "tạo mới    : .baseline-installed"
+  [ "$plan" = "--plan" ] || echo "Cài từ Base-AI-Coding. gate.sh nới luật cho file riêng của dự án khi có file này; đừng xoá." > "$dst/.baseline-installed"
 fi
 # git hook: chỉ cài khi dự án là repo git và chưa có hook riêng. Có core.hooksPath (cục bộ hoặc TOÀN CỤC) thì
 # không đụng: thư mục đó có thể dùng chung cho mọi repo của người dùng.
