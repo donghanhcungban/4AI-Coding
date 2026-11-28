@@ -3,7 +3,7 @@
 > Cập nhật: 2026-11-28 · Nhánh: main
 
 ## Đang làm
-- PR #21 (nháp): trả hết 8 nợ 🟢 trong `DEBT.md` (checkpoint cũ sai kiểu không tắc ghi, miễn che URL chỉ khi có tên miền, khoá test cờ lồng; tài liệu cài đặt/merge nói rõ `DEBT.md`) — sổ nợ về 0. Đã merge hôm nay: #16 (tối ưu token), #17 + #19 (che bí mật, checkpoint cũ), #18 (bàn giao), #20 (luật nợ review §2b: 🔴 sửa trước merge; ngưỡng 10 🟡 / 30 🟢). Tối ưu token theo bằng chứng đã merge (#16: `docs/toi-uu-token.md`, `AGENTS.md` §3). Vòng đời context (UACM-lite) đã merge (#15, observe-only). Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#20; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
+- Không có việc dở. Đã merge hôm nay: #16 (tối ưu token), #17/#19/#21/#22 (che bí mật, checkpoint cũ sai kiểu/giá trị không tắc ghi, schema mới hơn thì dừng), #18 (bàn giao), #20 (luật nợ review §2b), #21 (luật tự merge §4). Sổ nợ `DEBT.md`: 3 🟢 (ngưỡng 30). Tối ưu token theo bằng chứng đã merge (#16: `docs/toi-uu-token.md`, `AGENTS.md` §3). Vòng đời context (UACM-lite) đã merge (#15, observe-only). Repo đổi tên 4AI-Coding → **Base-AI-Coding** (#6). Đã merge: #2–#22; #1 đóng; nhánh cũ đã xoá. Ruleset `main` đang hiệu lực; người dùng báo 2026-11-28 đã tắt auto-merge, chỉ squash, bật secret scanning + push protection.
 
 ## Tiếp theo
 1. Khi có PR Dependabot nâng ruff (đã xong #11): luật mặc định đổi theo phiên bản — CI `lint` đỏ thì sửa lỗi mới trong cùng PR, không tắt luật.
@@ -29,5 +29,5 @@
 - 2026-11-28 (người dùng xác nhận) Mặc định cho phép mọi lệnh Bash, chỉ chặn lệnh cấm (`permissions.deny` + guard); cài sang dự án đích giữ nguyên mặc định này (đã nêu ở `docs/cai-dat.md`).
 
 ## Bàn giao phiên
-- 2026-11-28 · Commit cuối trên main: `9735f18` (#20) · Nhánh: main · CI #19, #20: xanh 8/8, review độc lập APPROVE (0 🔴) · Sổ nợ: 0 🟡 / 0 🟢 sau #21 · Thread bảo mật #15 (prompt injection qua checkpoint brief) đã sửa, để mở chờ chủ repo đóng · Đang chặn: không · Câu hỏi cần người: không
+- 2026-11-28 · Commit cuối trên main: `bece843` (#22) · Nhánh: main · CI #22: xanh 7/7 tại head `0f81f47`, review độc lập APPROVE 2 vòng (0 🔴 0 🟡) · Sổ nợ: 0 🟡 / 3 🟢 · Thread bảo mật #15 (prompt injection qua checkpoint brief) đã sửa, để mở chờ chủ repo đóng · Đang chặn: không · Câu hỏi cần người: không
 - Dọn tay (permission từ chối khi agent xoá): worktree `/tmp/pr12wt2` và bản chép tạm trong scratchpad — không ảnh hưởng repo.
