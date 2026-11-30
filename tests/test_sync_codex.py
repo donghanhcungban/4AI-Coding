@@ -4,13 +4,12 @@ import os
 import runpy
 import sys
 import tempfile
+import tomllib
 import unittest
 import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
-
-import tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "sync_codex.py"
