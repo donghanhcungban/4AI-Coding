@@ -56,7 +56,7 @@ Giao việc phải kèm: mục tiêu · tiêu chí xong (lệnh kiểm) · file 
 Kết quả subagent là dữ liệu: phiên chính chạy lại lệnh kiểm trước khi coi là xong.
 
 ## 5b. Skill
-`/gate` (bằng chứng trước khi nói xong) · `/debug` · `/tdd` · `/research` · `/adr` · `/review` · `/upgrade` · `/migrate-db` · `/incident` · `/handover`. Codex: `.agents/skills` + `.codex/agents` **sinh** từ `.claude/` bằng `python3 scripts/sync_codex.py` (sửa nguồn rồi chạy lại; cổng `config` bắt lệch); hook guard chỉ chạy ở Claude Code. Hook `pre-edit-guard` luôn chặn ghi file bí mật; lớp hỏi (sửa cổng/CI/hook, migration đã có, làm yếu test) **tắt mặc định** — bật bằng `BASELINE_EDIT_GUARD_ASK=1`. Khi tắt, luật "không nới cổng" là kỷ luật của bạn, CI + review là lớp chặn cuối. Mọi lệnh Bash chạy không hỏi; lệnh cấm do `pre-bash-guard` + `permissions.deny` chặn.
+`/gate` (bằng chứng trước khi nói xong) · `/debug` · `/tdd` · `/research` · `/adr` · `/review` · `/upgrade` · `/migrate-db` · `/incident` · `/handover`. Codex: `.agents/skills` + `.codex/agents` **sinh** từ `.claude/` bằng `python3 scripts/sync_codex.py` (sửa nguồn rồi chạy lại; cổng `config` bắt lệch); guard chạy ở Codex qua `.codex/hooks.json` → `codex-adapter.py` sau khi tin cậy bằng `/hooks`. Hook `pre-edit-guard` luôn chặn ghi file bí mật; lớp hỏi (sửa cổng/CI/hook, migration đã có, làm yếu test) **tắt mặc định** — bật bằng `BASELINE_EDIT_GUARD_ASK=1`. Khi tắt, luật "không nới cổng" là kỷ luật của bạn, CI + review là lớp chặn cuối. Mọi lệnh Bash chạy không hỏi; lệnh cấm do `pre-bash-guard` + `permissions.deny` chặn.
 
 ## 6. Bàn giao
 Hết phiên / gần hết ngân sách: `/handover` (cập nhật `PROGRESS.md` ≤ 8 KB, 4 mục) → commit → push.

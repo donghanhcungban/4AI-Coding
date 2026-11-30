@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch|mcp__.*[Mm]erge.*)$",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "statusMessage": "Baseline guard",
+            "command": "python3 -I -B \"$(git rev-parse --show-toplevel)/.claude/hooks/codex-adapter.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

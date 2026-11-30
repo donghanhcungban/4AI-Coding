@@ -4,18 +4,25 @@
 
   .claude/skills/<tên>/SKILL.md → .agents/skills/<tên>/SKILL.md   (chép nguyên byte; Codex đọc skill ở `.agents/skills`)
   .claude/agents/<tên>.md       → .codex/agents/<tên>.toml        (name, description, model_reasoning_effort, developer_instructions)
+  (cố định)                     → .codex/hooks.json               (PreToolUse → .claude/hooks/codex-adapter.py → các guard)
 
 Không ghi `model`: tên model Claude (haiku/sonnet/opus) không dùng được ở Codex; Codex dùng model của phiên.
 Dùng: python3 scripts/sync_codex.py [root] [--check]   --check: chỉ so, lệch/thiếu → exit 1. Frontmatter lạ → exit 2.
 Chỉ thư viện chuẩn.
 """
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
 
 EFFORTS = ("low", "medium", "high", "xhigh")  # model_reasoning_effort Codex nhận; `max` của Claude không ánh xạ
 FM_LINE = re.compile(r"([A-Za-z_][\w-]*):(?: (.*))?")
+# Codex không có CLAUDE_PROJECT_DIR; docs Codex khuyên lấy gốc bằng git. Hook dự án chỉ chạy sau khi tin cậy bằng /hooks.
+HOOKS_JSON = {"hooks": {"PreToolUse": [{
+    "matcher": "^(Bash|apply_patch|mcp__.*[Mm]erge.*)$",
+    "hooks": [{"type": "command", "timeout": 30, "statusMessage": "Baseline guard",
+               "command": 'python3 -I -B "$(git rev-parse --show-toplevel)/.claude/hooks/codex-adapter.py"'}]}]}}
 ESC = {"\\": "\\\\", '"': '\\"', "\b": "\\b", "\t": "\\t", "\n": "\\n", "\f": "\\f", "\r": "\\r"}
 
 
@@ -71,6 +78,7 @@ def plan(root):
     for src in sorted(root.glob(".claude/agents/*.md")):
         rel = src.relative_to(root).as_posix()
         jobs[f".codex/agents/{src.stem}.toml"] = agent_toml(src.read_text(encoding="utf-8"), rel)
+    jobs[".codex/hooks.json"] = (json.dumps(HOOKS_JSON, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     return jobs
 
 

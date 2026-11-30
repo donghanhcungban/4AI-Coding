@@ -1,5 +1,6 @@
 # baseline-file: base-ai-coding
 """Kiểm scripts/sync_codex.py. Chạy: python3 -m unittest tests/test_sync_codex.py"""
+import json
 import os
 import runpy
 import sys
@@ -42,7 +43,7 @@ class SyncCodex(unittest.TestCase):
     def test_generate_then_check(self):
         self.assertEqual(call(str(self.root), "--check")[0], 1)  # chưa sinh
         code, out, _ = call(str(self.root))
-        self.assertEqual((code, "ghi 3/3" in out), (0, True))
+        self.assertEqual((code, "ghi 4/4" in out), (0, True))
         self.assertEqual((self.root / ".agents/skills/s/SKILL.md").read_bytes(),
                          (self.root / ".claude/skills/s/SKILL.md").read_bytes())
         a = tomllib.loads((self.root / ".codex/agents/a.toml").read_text(encoding="utf-8"))
@@ -54,8 +55,10 @@ class SyncCodex(unittest.TestCase):
         b = tomllib.loads((self.root / ".codex/agents/b.toml").read_text(encoding="utf-8"))
         self.assertEqual(b["description"], "đơn")
         self.assertNotIn("model_reasoning_effort", b)  # `max` không ánh xạ sang Codex
-        self.assertEqual(call(str(self.root), "--check")[:2], (0, "✓ bản Codex khớp nguồn (3 tệp)\n"))
-        self.assertIn("ghi 0/3", call(str(self.root))[1])  # chạy lại: lũy đẳng
+        hooks = json.loads((self.root / ".codex/hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]
+        self.assertIn("codex-adapter.py", hooks["hooks"][0]["command"])
+        self.assertEqual(call(str(self.root), "--check")[:2], (0, "✓ bản Codex khớp nguồn (4 tệp)\n"))
+        self.assertIn("ghi 0/4", call(str(self.root))[1])  # chạy lại: lũy đẳng
 
     def test_check_reports_drift(self):
         call(str(self.root))
