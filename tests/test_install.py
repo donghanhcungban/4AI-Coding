@@ -461,6 +461,14 @@ class Gate(unittest.TestCase):
         result = self.assert_gate("shell", 1, "cú pháp bash")
         self.assertIn("thiếu quyền chạy", result.stderr)
 
+    def test_config_checks_codex_copies_only_once_generated(self):
+        self.assertNotIn("bản Codex", self.gate("config").stderr)  # chưa sinh: không kiểm
+        (self.root / ".codex/agents").mkdir(parents=True)
+        self.assert_gate("config", 1, "bản Codex lệch .claude/")
+        sync = sh("python3", str(self.root / "scripts/sync_codex.py"), str(self.root))
+        self.assertEqual(sync.returncode, 0, sync.stderr)
+        self.assert_gate("config", 0, "bản Codex khớp nguồn")
+
     def test_config_reports_missing_helper_and_broken_reference(self):
         (self.root / "scripts/check_claude_hooks.py").unlink()
         (self.root / ".claude/context-policy.json").write_text("{", encoding="utf-8")
