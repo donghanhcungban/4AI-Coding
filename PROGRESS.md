@@ -3,7 +3,7 @@
 > Cập nhật: 2026-11-28 · Nhánh: main
 
 ## Đang làm
-- 2026-11-30 Đã merge #30 (`7b9af49`): phần cơ bản từ X-Templates (pre-mcp-guard, subagent-stop, codeql, san-co-ban). Đã merge #31 (`343d7be`): 3 điểm tối ưu token. Đã merge #32 (`dfafecf`): bản Codex agents/skills. Đang làm: guard cho Codex (`codex-adapter.py` + `.codex/hooks.json`).
+- 2026-11-30 Đã merge #30–#33 (phần cơ bản từ X-Templates, tối ưu token, bản Codex agents/skills, guard Codex `codex-adapter.py`). Đang làm: sửa nợ 🟡 `cd <dir> && apply_patch` của adapter. Còn nợ 4 🟢; chưa thử guard trong Codex thật.
 - Sửa pre-push để nhận OID rỗng của Git SHA-1 và SHA-256. Kiểm bằng push tới bare repo tạm.
 - Đo coverage dòng cho toàn bộ Bash và Git hooks bằng Kcov. CI yêu cầu đủ 100%.
 - Khôi phục ngưỡng CI 100% coverage dòng và nhánh Python trên main, gồm trình kiểm hook Claude từ #25 và công cụ context.

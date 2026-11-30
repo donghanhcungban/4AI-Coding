@@ -3,7 +3,8 @@
 """PreToolUse của Codex (`.codex/hooks.json`) → chạy đúng các guard của Claude Code, trả quyết định theo giao thức Codex.
 
   Bash          → pre-bash-guard.py (lệnh ở `tool_input.command`); lệnh chứa thân patch (`apply_patch <<'EOF'`) thì
-                  xét thêm từng file như apply_patch
+                  xét thêm từng file như apply_patch, đường file tính theo `cd <đường> &&` đứng trước nếu có (Codex áp
+                  patch ở đó); tiền tố khác `cd` đơn giản (biến, glob, nối lệnh) → chặn vì không biết thư mục thật
   apply_patch   → pre-edit-guard.py cho TỪNG file trong thân patch (`*** Add/Update/Delete File:`, `*** Move to:`,
                   header được thụt lề như Codex chấp nhận); một file bị chặn là chặn cả lời gọi. Mỗi file nhận đúng
                   dòng `-`/`+` của mình (`old_string`/`new_string`), không phải cả thân patch
@@ -17,11 +18,15 @@ guard lỗi → không in gì (fail-open, như hook phía Claude). Chỉ thư vi
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
 HOOKS = os.path.dirname(os.path.abspath(__file__))
 HEADER = re.compile(r"\*\*\* (Add File|Update File|Delete File|Move to): (.+?)\s*")
+CD_PREFIX = re.compile(r"cd\s+(.+?)\s*&&")
+APPLY = re.compile(r"\bapply_?patch\b")  # Codex nhận cả `applypatch`
+UNRESOLVABLE = re.compile(r"[$`~*?;&|()<>\\\n]")  # biến, glob, nối lệnh: không biết thư mục thật
 
 
 def project_root(cwd):
@@ -44,7 +49,7 @@ def patch_files(patch):
             else:
                 cur = [m.group(2), [], []]
             files.append(cur)
-        elif cur is not None and raw[:1] in ("-", "+") and not raw.strip().startswith("***"):
+        elif cur is not None and raw[:1] in ("-", "+"):
             cur[1 if raw[0] == "-" else 2].append(raw[1:])
     return [(p, "\n".join(old), "\n".join(new)) for p, old, new in files]
 
@@ -70,6 +75,25 @@ def run_guard(script, payload, root):
     return ""
 
 
+def patch_base(cmd, cwd):
+    """(thư mục gốc để áp đường file của patch, lý do chặn). Codex áp `cd <dir> && apply_patch <<EOF` theo `cwd/<dir>`;
+    chỉ nhận tiền tố rỗng hoặc đúng một `cd <đường> &&` đơn giản — tiền tố khác không phân tích chắc được → chặn."""
+    m = APPLY.search(cmd)
+    prefix = cmd[:m.start()].strip() if m else ""
+    if not prefix:
+        return cwd, ""
+    cd = CD_PREFIX.fullmatch(prefix)
+    if cd and not UNRESOLVABLE.search(cd.group(1)):
+        try:
+            parts = shlex.split(cd.group(1))
+        except ValueError:
+            parts = []
+        if len(parts) == 1:
+            return os.path.join(cwd, parts[0]), ""
+    return cwd, ("apply_patch qua Bash có tiền tố không phân tích chắc được (chỉ nhận `cd <đường> &&`): "
+                 "dùng công cụ apply_patch trực tiếp để guard xét được từng file")
+
+
 def check_patch(patch, cwd, root):
     for rel, old, new in patch_files(patch):
         ti = {"file_path": os.path.join(cwd, rel), "old_string": old, "new_string": new}
@@ -88,7 +112,10 @@ def decide(data):
     root = project_root(cwd)
     if tool == "Bash":
         why = run_guard("pre-bash-guard.py", {"tool_input": {"command": cmd}}, root)
-        return why or (check_patch(cmd, cwd, root) if isinstance(cmd, str) and "*** " in cmd else "")
+        if why or not (isinstance(cmd, str) and "*** " in cmd):
+            return why
+        base, why = patch_base(cmd, cwd)
+        return why or check_patch(cmd, base, root)
     if tool == "apply_patch":
         return check_patch(cmd, cwd, root) if isinstance(cmd, str) else ""
     if tool.startswith("mcp__"):
