@@ -42,9 +42,10 @@ CI ở repo nguồn yêu cầu coverage 100% dòng và nhánh cho mã Python tro
 | Điều phối subagent | [docs/dieu-phoi.md](docs/dieu-phoi.md) |
 | Phân bổ tài nguyên | [docs/phan-bo-tai-nguyen.md](docs/phan-bo-tai-nguyen.md) |
 | 12 nguyên tắc bất biến | [docs/nguyen-tac.md](docs/nguyen-tac.md) |
+| Sàn cơ bản mọi phần mềm (8 nhóm) | [docs/san-co-ban.md](docs/san-co-ban.md) |
 | Mẫu PLAN/SPEC/POST-MORTEM/RUNBOOK/ADR | [docs/templates/](docs/templates/) |
 
-Gồm 8 agent (`explore`, `researcher`, `executor-mech`, `executor`, `executor-deep`, `reviewer`, `reviewer-alt`, `acceptance-author`), 10 skill (`/handover` `/review` `/gate` `/debug` `/tdd` `/research` `/adr` `/incident` `/upgrade` `/migrate-db`), hook chặn lệnh nguy hiểm + chặn ghi/đọc bí mật (lớp hỏi khi nới cấu hình: tắt mặc định, bật bằng `BASELINE_EDIT_GUARD_ASK=1`), CI (`quality`, `pr-title`, `gitleaks`).
+Gồm 8 agent (`explore`, `researcher`, `executor-mech`, `executor`, `executor-deep`, `reviewer`, `reviewer-alt`, `acceptance-author`), 10 skill (`/handover` `/review` `/gate` `/debug` `/tdd` `/research` `/adr` `/incident` `/upgrade` `/migrate-db`), hook chặn lệnh nguy hiểm + chặn ghi/đọc bí mật + chặn bật auto-merge/merge không ghim head qua MCP + đòi exit code trong báo cáo executor (lớp hỏi khi nới cấu hình: tắt mặc định, bật bằng `BASELINE_EDIT_GUARD_ASK=1`), CI (`quality`, `pr-title`, `gitleaks`, `codeql`).
 
 ## Đóng góp / Contributing
 

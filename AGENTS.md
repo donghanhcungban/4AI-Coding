@@ -6,7 +6,7 @@
 ## 1. Đọc theo thứ tự
 1. `PROGRESS.md` — hook SessionStart đã nạp; `DEBT.md` — đếm nợ review (§2b). "Tiếp tục" = nối *Đang làm* / *Bàn giao*, không hỏi lại.
 2. Lệnh chuẩn của dự án (build/test/lint) — ghi ở mục **Lệnh** bên dưới, không suy diễn.
-3. `docs/` đúng chủ đề khi cần: `nguyen-tac.md`, `toi-uu-token.md`, `git-merge.md`, `dieu-phoi.md`, `phan-bo-tai-nguyen.md`, `cai-dat.md`, `context-lifecycle.md`; mẫu ở `docs/templates/`.
+3. `docs/` đúng chủ đề khi cần: `nguyen-tac.md`, `toi-uu-token.md`, `git-merge.md`, `dieu-phoi.md`, `phan-bo-tai-nguyen.md`, `cai-dat.md`, `context-lifecycle.md`, `san-co-ban.md` (sàn mọi phần mềm, rà trước khi audit); mẫu ở `docs/templates/`.
 
 ## 2. Luật bất biến
 - **Bằng chứng, không lời khai**: chỉ nói "xong/xanh" khi có lệnh + exit code + output thật.

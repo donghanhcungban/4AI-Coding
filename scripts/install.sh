@@ -10,7 +10,7 @@ dst="$(CDPATH='' cd -- "$dst" && pwd -P)"
 files=()
 while read -r -a group; do files+=("${group[@]}"); done <<'FILES'
   AGENTS.md CLAUDE.md .gitattributes
-  .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-compact.sh .claude/hooks/post-compact.sh .claude/context-policy.json
+  .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-compact.sh .claude/hooks/post-compact.sh .claude/hooks/pre-mcp-guard.py .claude/hooks/subagent-stop.py .claude/context-policy.json
   .claude/agents/explore.md .claude/agents/executor.md .claude/agents/reviewer.md
   .claude/agents/researcher.md .claude/agents/executor-mech.md .claude/agents/executor-deep.md .claude/agents/reviewer-alt.md .claude/agents/acceptance-author.md
   .claude/skills/handover/SKILL.md .claude/skills/review/SKILL.md
