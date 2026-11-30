@@ -3,7 +3,7 @@
 > Cập nhật: 2026-11-28 · Nhánh: main
 
 ## Đang làm
-- 2026-11-30 Áp dụng phần cơ bản từ X-Templates (HEAD `9267107`): `pre-mcp-guard.py`, `subagent-stop.py`, `codeql.yml`, `docs/san-co-ban.md`. Bỏ có chủ đích: engine `xt.py`, skill autopilot/factory/blueprint/complete/optimize/ui-verify, hook phụ thuộc `xt.py` (stop-guard, task-completed, post-tool-failure, permission-request), `.codex/agents` + `.agents/skills` (bản sao cho Codex — đề xuất làm sau nếu cần).
+- 2026-11-30 Đã merge #30 (`7b9af49`): phần cơ bản từ X-Templates (pre-mcp-guard, subagent-stop, codeql, san-co-ban). Đang làm: 3 điểm tối ưu token từ X-Templates `context-and-token-budget` (cache đo được, SKILL.md < 500 dòng, bàn giao theo trần máy). Chưa lấy: `.codex/agents` + `.agents/skills`.
 - Sửa pre-push để nhận OID rỗng của Git SHA-1 và SHA-256. Kiểm bằng push tới bare repo tạm.
 - Đo coverage dòng cho toàn bộ Bash và Git hooks bằng Kcov. CI yêu cầu đủ 100%.
 - Khôi phục ngưỡng CI 100% coverage dòng và nhánh Python trên main, gồm trình kiểm hook Claude từ #25 và công cụ context.

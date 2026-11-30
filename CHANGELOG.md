@@ -5,6 +5,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 
 ## [Chưa phát hành]
 ### Thêm
+- `docs/toi-uu-token.md` (từ X-Templates `context-and-token-budget`): đo `cache_read_input_tokens` > 0 trước khi tin cache; `SKILL.md` < 500 dòng, chỉ `description` thường trực; bàn giao theo trần máy (lượt/giờ/tiền), context đầy thì checkpoint + nén rồi làm tiếp (`AGENTS.md` §3, `docs/phan-bo-tai-nguyen.md`).
 - Áp dụng phần cơ bản từ X-Templates: hook `pre-mcp-guard.py` (chặn tool MCP bật auto-merge và merge PR không ghim SHA head — lỗ cũ: guard chỉ thấy lệnh Bash), hook `subagent-stop.py` (báo cáo `executor*` thiếu lệnh + exit code bị chặn một lần), workflow `codeql.yml` (SAST Python, hằng tuần + PR), `docs/san-co-ban.md` (tám nhóm sàn rút từ `framework/01-baseline`). `install.sh` chép hai hook mới và `codeql.yml`; `check_claude_hooks.py` đòi đủ 7 đăng ký.
 - Luật (người dùng đặt): chạm ngưỡng nợ thì sửa toàn bộ nợ mở mọi mức; PR đạt (CI xanh + review không còn 🔴 ở đúng head + 🟡/🟢 chưa sửa đã ghi `DEBT.md` + không có REQUEST CHANGES đang mở) thì agent tự merge ghim head, không hỏi lại (`AGENTS.md` §2b, §4).
 - Luật nợ review (`AGENTS.md` §2b, người dùng đặt): 🔴 phải sửa trước merge, 🟡/🟢 ghi nợ vào `DEBT.md`; đạt 10 🟡 hoặc 30 🟢 nợ mở thì sửa toàn bộ nợ mở mọi mức trước việc mới. Mức vàng thống nhất là 🟡; `install.sh` tạo `DEBT.md` trống cho dự án đích.

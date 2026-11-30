@@ -39,7 +39,7 @@ CI thì dùng `BASELINE_JOBS=$(nproc)` (runner riêng, không cần chừa).
 - Hết ngân sách → **chờ lùi dần** (1 s, nhân đôi, trần 30 s), không bỏ qua giới hạn.
 - Một việc nặng cùng lúc mỗi máy cho tác vụ ngốn RAM; đo RAM thật trước khi tin ước lượng.
 - Lệnh chờ/chạy dài chia lượt ≤ 4 phút (TTL cache subagent 5 phút).
-- Ngân sách token/tiền/giờ: xem `toi-uu-token.md` (≥ 80% → bàn giao).
+- Ngân sách token/tiền/giờ: xem `toi-uu-token.md` (≥ 80% trần máy → bàn giao; context đầy → checkpoint + nén, làm tiếp).
 
 ## Giới hạn của bản rút gọn
 `jobs.py` không có khay/lease chung giữa các tiến trình: hai gate khởi động cùng lúc vẫn có thể thấy cùng một `loadavg`. Nếu máy thường có ≥ 3 phiên nặng đồng thời, cần cơ chế lease (khoá file + ghim affinity) như X-Templates ADR-0112/0113. Đo trên workload thật trước khi áp rộng.
