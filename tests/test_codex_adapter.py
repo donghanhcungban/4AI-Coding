@@ -63,6 +63,30 @@ class CodexAdapter(unittest.TestCase):
         self.assertEqual(run(self.p("Bash", {"command": heredoc}))["permissionDecision"], "deny")
         self.assertIsNone(run(self.p("Bash", {"command": "echo '*** x'"})))
 
+    def test_cd_prefix_before_apply_patch(self):
+        def bash(prefix, path="k.txt", cwd=None):
+            cmd = f"{prefix}apply_patch <<'EOF'\n" + patch(path) + "EOF"
+            return run(self.p("Bash", {"command": cmd}, cwd))
+
+        # `cd` đổi thư mục áp patch: mẫu theo thư mục phải thấy đường thật
+        for prefix in ["cd secrets && ", "cd 'secrets' && ", 'cd "secrets" && ', "cd ./secrets&&", "cd  secrets  &&  "]:
+            self.assertEqual(bash(prefix, cwd=self.repo)["permissionDecision"], "deny", prefix)
+        self.assertEqual(bash("cd .. && ", "secrets/k.txt", cwd=self.sub)["permissionDecision"], "deny")
+        self.assertEqual(bash(f"cd {self.repo}/secrets && ", cwd=self.sub)["permissionDecision"], "deny")
+        env = dict(os.environ, BASELINE_EDIT_GUARD_ASK="1")
+        cmd = "cd .github/workflows && apply_patch <<'EOF'\n" + patch("x.yml") + "EOF"
+        self.assertEqual(run(self.p("Bash", {"command": cmd}, self.repo), env=env)["permissionDecision"], "deny")
+        # cho qua: không tiền tố, hoặc cd tới thư mục thường
+        self.assertIsNone(bash("", cwd=self.repo))
+        self.assertIsNone(bash("cd src && ", cwd=self.repo))
+        self.assertIsNone(bash("cd 'my dir' && ", cwd=self.repo))
+        # tiền tố không phân tích chắc được → chặn, kể cả đường file vô hại
+        for prefix in ["cd $D && ", "cd ~/x && ", "cd src; ", "cd a && cd b && ", "set -e\ncd src && ", "FOO=1 ", "cd 'a && ",
+                       "cd src* && ", "cd a b && "]:
+            out = bash(prefix, "ok.txt", cwd=self.repo)
+            self.assertEqual(out["permissionDecision"], "deny", prefix)
+            self.assertIn("không phân tích chắc được", out["permissionDecisionReason"])
+
     def test_patch_files_split_per_file(self):
         body = ("*** Begin Patch\n*** Update File: a.py\n@@\n-old\n+new\n context\n"
                 "*** Update File: b.py\n*** Move to: c.py\n+x\n*** Delete File: d.py\n*** End Patch")
