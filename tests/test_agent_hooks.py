@@ -6,10 +6,9 @@ import runpy
 import subprocess
 import sys
 import tempfile
-import unittest
+import unittest.mock
 from contextlib import redirect_stdout
 from io import StringIO
-from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STOP = os.path.join(ROOT, ".claude", "hooks", "subagent-stop.py")
@@ -87,7 +86,7 @@ class InProcess(unittest.TestCase):
         for script, payload in [(STOP, {"agent_type": "executor", "last_assistant_message": "xong"}),
                                 (MCP, {"tool_name": "mcp__x__enable_auto_merge", "tool_input": {}})]:
             buf = StringIO()
-            with mock.patch.object(sys, "stdin", StringIO(json.dumps(payload))), redirect_stdout(buf):
+            with unittest.mock.patch.object(sys, "stdin", StringIO(json.dumps(payload))), redirect_stdout(buf):
                 runpy.run_path(script, run_name="__main__")
             self.assertIn("deny" if script == MCP else "block", buf.getvalue())
             self.assertIn("main", runpy.run_path(script, run_name="nạp"))  # nạp như module: không chạy main
