@@ -76,6 +76,9 @@ class CodexAdapter(unittest.TestCase):
         env = dict(os.environ, BASELINE_EDIT_GUARD_ASK="1")
         cmd = "cd .github/workflows && apply_patch <<'EOF'\n" + patch("x.yml") + "EOF"
         self.assertEqual(run(self.p("Bash", {"command": cmd}, self.repo), env=env)["permissionDecision"], "deny")
+        for name in ["applypatch", "apply_patch"]:  # Codex nhận cả hai tên
+            cmd = f"cd secrets && {name} <<'EOF'\n" + patch("k.txt") + "EOF"
+            self.assertEqual(run(self.p("Bash", {"command": cmd}, self.repo))["permissionDecision"], "deny", name)
         # cho qua: không tiền tố, hoặc cd tới thư mục thường
         self.assertIsNone(bash("", cwd=self.repo))
         self.assertIsNone(bash("cd src && ", cwd=self.repo))

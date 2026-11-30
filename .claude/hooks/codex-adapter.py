@@ -25,6 +25,7 @@ import sys
 HOOKS = os.path.dirname(os.path.abspath(__file__))
 HEADER = re.compile(r"\*\*\* (Add File|Update File|Delete File|Move to): (.+?)\s*")
 CD_PREFIX = re.compile(r"cd\s+(.+?)\s*&&")
+APPLY = re.compile(r"\bapply_?patch\b")  # Codex nhận cả `applypatch`
 UNRESOLVABLE = re.compile(r"[$`~*?;&|()<>\\\n]")  # biến, glob, nối lệnh: không biết thư mục thật
 
 
@@ -77,14 +78,14 @@ def run_guard(script, payload, root):
 def patch_base(cmd, cwd):
     """(thư mục gốc để áp đường file của patch, lý do chặn). Codex áp `cd <dir> && apply_patch <<EOF` theo `cwd/<dir>`;
     chỉ nhận tiền tố rỗng hoặc đúng một `cd <đường> &&` đơn giản — tiền tố khác không phân tích chắc được → chặn."""
-    i = cmd.find("apply_patch")
-    prefix = cmd[:i].strip() if i >= 0 else ""
+    m = APPLY.search(cmd)
+    prefix = cmd[:m.start()].strip() if m else ""
     if not prefix:
         return cwd, ""
-    m = CD_PREFIX.fullmatch(prefix)
-    if m and not UNRESOLVABLE.search(m.group(1)):
+    cd = CD_PREFIX.fullmatch(prefix)
+    if cd and not UNRESOLVABLE.search(cd.group(1)):
         try:
-            parts = shlex.split(m.group(1))
+            parts = shlex.split(cd.group(1))
         except ValueError:
             parts = []
         if len(parts) == 1:
