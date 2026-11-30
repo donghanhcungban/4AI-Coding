@@ -15,9 +15,9 @@ bad() { echo "✗ $*" >&2; fail=1; }
 BASELINE_MARK="baseline-file: base-ai-coding"
 is_baseline() { [ -f "$1" ] && grep -qxF "# $BASELINE_MARK" "$1"; }  # đúng nguyên dòng, không phải chuỗi con
 BASELINE_SH=(.claude/hooks/*.sh scripts/gate.sh scripts/install.sh git-hooks/*)
-BASELINE_PY=(.claude/hooks/*.py scripts/jobs.py scripts/context.py scripts/check_claude_hooks.py)
+BASELINE_PY=(.claude/hooks/*.py scripts/jobs.py scripts/context.py scripts/check_claude_hooks.py scripts/sync_codex.py)
 # Test của Baseline (không chép sang dự án đích; tests/ của dự án đích chạy trong project_checks).
-BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py tests/test_context.py tests/test_agent_hooks.py)
+BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py tests/test_context.py tests/test_agent_hooks.py tests/test_sync_codex.py)
 # Fail-closed: mặc định luật CHẶT (mọi agent có maxTurns, mọi file Baseline có dòng đánh dấu). Chỉ dự án đích mới
 # được nới, và chỉ khi có file .baseline-installed do install.sh ghi — xoá dòng đánh dấu không tắt được kiểm.
 BASELINE_SOURCE=1
@@ -76,6 +76,10 @@ for f in sorted(glob.glob(".claude/agents/*.md") + glob.glob(".claude/skills/*/S
             print(f"⚠ {f}: agent thiếu maxTurns (khuyến nghị đặt để chặn vòng lặp dài)")
 sys.exit(bad)
 PY
+  # Bản Codex (.agents/skills, .codex/agents) sinh từ .claude/: repo nguồn luôn kiểm; dự án đích chỉ khi đã sinh.
+  if is_baseline scripts/sync_codex.py && { [ "$BASELINE_SOURCE" = 1 ] || [ -d .codex/agents ] || [ -d .agents/skills ]; }; then
+    python3 scripts/sync_codex.py . --check || bad "bản Codex lệch .claude/ (chạy python3 scripts/sync_codex.py)"
+  fi
   step "config: tệp được nhắc trong AGENTS.md/CLAUDE.md phải tồn tại"
   # Bỏ chỗ giữ chỗ (<…>) và hậu tố :dòng.
   # shellcheck disable=SC2016
@@ -85,7 +89,7 @@ PY
 }
 
 test_checks() {
-  step "test: unittest của Baseline (guard, edit-guard, commit-msg, install, context, agent-hooks)"
+  step "test: unittest của Baseline (guard, edit-guard, commit-msg, install, context, agent-hooks, sync-codex)"
   local mods=() t
   for t in "${BASELINE_TESTS[@]}"; do is_baseline "$t" && mods+=("$t"); done
   if [ ${#mods[@]} -gt 0 ]; then

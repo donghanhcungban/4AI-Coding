@@ -30,7 +30,7 @@ bằng cách bỏ chúng là đổi lỗi sau này lấy vài nghìn token bây 
 | Công cụ | Đọc chỉ dẫn từ | Nạp có điều kiện | File loại trừ | Xem / nén context |
 |---|---|---|---|---|
 | Claude Code | `CLAUDE.md` (`@AGENTS.md`); đọc thẳng `AGENTS.md` từ v2.1.277 | Skill (mô tả trước, thân khi gọi); `.claude/rules/*.md` có `paths:`; CLAUDE.md thư mục con | `permissions.deny` (Read) | `/context`, `/usage`, `/compact <chỉ dẫn>`, `/clear` |
-| Codex | `AGENTS.md` gốc → thư mục hiện tại, gộp; mặc định dừng ở 32 KiB (`project_doc_max_bytes`, nâng được) | `AGENTS.md` lồng theo thư mục; skill | (chưa xác minh) | `/status`, `/compact`, `/new`, `/fork` |
+| Codex | `AGENTS.md` gốc → thư mục hiện tại, gộp; mặc định dừng ở 32 KiB (`project_doc_max_bytes`, nâng được) | `AGENTS.md` lồng theo thư mục; skill ở `.agents/skills`, subagent ở `.codex/agents/*.toml` — **sinh** từ `.claude/` bằng `scripts/sync_codex.py`, không chép tay | (chưa xác minh) | `/status`, `/compact`, `/new`, `/fork` |
 | Copilot | `AGENTS.md` (gần nhất thắng), `.github/copilot-instructions.md` | `.github/instructions/*.instructions.md` với `applyTo` | Content exclusion (cấp admin, Business/Enterprise) | (chưa xác minh) |
 | Cursor | `AGENTS.md` (lồng được), `.cursor/rules/*.mdc` | Rule `globs` / theo `description` / thủ công; mỗi rule < 500 dòng | `.cursorignore` | Vòng context cạnh ô prompt, `/summarize` |
 | Gemini CLI | `GEMINI.md`; đặt `context.fileName: ["AGENTS.md"]` để dùng chung | Nạp JIT theo thư mục | `.geminiignore` | `/stats model`, `/compress`, `/memory show` |
