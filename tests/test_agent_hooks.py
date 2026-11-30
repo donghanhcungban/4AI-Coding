@@ -59,18 +59,22 @@ class SubagentStop(unittest.TestCase):
 
 class McpGuard(unittest.TestCase):
     def test_deny_enable_auto_merge(self):
-        for tool in ["mcp__github__enable_pr_auto_merge", "mcp__gh__enable_auto_merge"]:
+        for tool in ["mcp__github__enable_pr_auto_merge", "mcp__gh__enable_auto_merge", "mcp__x__enable_automerge",
+                     "mcp__x__Enable_Auto_Merge"]:
             out = run(MCP, {"tool_name": tool, "tool_input": {"sha": SHA1}})
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny", tool)
 
     def test_merge_requires_pinned_head(self):
         tool = "mcp__github__merge_pull_request"
-        for inp in [{}, {"sha": "abc"}, {"sha": "A" * 40}, {"expectedHeadSha": 1}, "rác"]:
+        for inp in [{}, {"expectedHeadSha": "abc"}, {"expectedHeadSha": "A" * 40}, {"expectedHeadSha": 1}, "rác",
+                    {"sha": SHA1}, {"expected_head_sha": SHA1}, {"head_sha": SHA1}]:  # server chỉ đọc expectedHeadSha
             self.assertEqual(run(MCP, {"tool_name": tool, "tool_input": inp})["hookSpecificOutput"]["permissionDecision"],
                              "deny", inp)
-        for key in ["sha", "expectedHeadSha", "expected_head_sha", "head_sha"]:
-            self.assertIsNone(run(MCP, {"tool_name": tool, "tool_input": {key: SHA1}}), key)
-        self.assertIsNone(run(MCP, {"tool_name": tool, "tool_input": {"sha": "b" * 64}}))
+        for name in [tool, "mcp__gitlab__merge_merge_request", "mcp__x__merge_pr", "mcp__x__Merge_Pull_Request"]:
+            self.assertEqual(run(MCP, {"tool_name": name, "tool_input": {}})["hookSpecificOutput"]["permissionDecision"],
+                             "deny", name)
+            self.assertIsNone(run(MCP, {"tool_name": name, "tool_input": {"expectedHeadSha": SHA1}}), name)
+        self.assertIsNone(run(MCP, {"tool_name": tool, "tool_input": {"expectedHeadSha": "b" * 64}}))
 
     def test_pass_disable_other_and_garbage(self):
         self.assertIsNone(run(MCP, {"tool_name": "mcp__github__disable_pr_auto_merge", "tool_input": {}}))

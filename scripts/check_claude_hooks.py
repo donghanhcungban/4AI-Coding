@@ -12,7 +12,7 @@ HOOKS = (
     ("SessionStart", "", "session-start.sh", ("bash",)),
     ("PreToolUse", "Bash", "pre-bash-guard.py", ("python3", "-I", "-B")),
     ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pre-edit-guard.py", ("python3", "-I", "-B")),
-    ("PreToolUse", "mcp__.*merge.*", "pre-mcp-guard.py", ("python3", "-I", "-B")),
+    ("PreToolUse", "mcp__.*[Mm]erge.*", "pre-mcp-guard.py", ("python3", "-I", "-B")),
     ("PreCompact", "", "pre-compact.sh", ("bash",)),
     ("PostCompact", "", "post-compact.sh", ("bash",)),
     ("SubagentStop", "", "subagent-stop.py", ("python3", "-I", "-B")),

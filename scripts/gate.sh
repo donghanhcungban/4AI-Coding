@@ -85,7 +85,7 @@ PY
 }
 
 test_checks() {
-  step "test: unittest của Baseline (guard, edit-guard, commit-msg, install, context)"
+  step "test: unittest của Baseline (guard, edit-guard, commit-msg, install, context, agent-hooks)"
   local mods=() t
   for t in "${BASELINE_TESTS[@]}"; do is_baseline "$t" && mods+=("$t"); done
   if [ ${#mods[@]} -gt 0 ]; then

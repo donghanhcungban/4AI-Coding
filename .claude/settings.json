@@ -71,7 +71,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*merge.*",
+        "matcher": "mcp__.*[Mm]erge.*",
         "hooks": [
           {
             "type": "command",
