@@ -20,6 +20,8 @@ Người dùng chính là người bảo trì cài Baseline vào repo đã có c
 | PostCompact | Mọi lần sau nén | post-compact.sh |
 | SubagentStop | Mọi subagent dừng (chỉ xét `executor*`) | subagent-stop.py |
 
+Codex (ngoài phạm vi bộ kiểm trên): `.codex/hooks.json` do `scripts/sync_codex.py` sinh, PreToolUse `^(Bash|apply_patch|mcp__.*[Mm]erge.*)$` → `codex-adapter.py`; `sync_codex.py --check` trong `gate.sh config` khoá nội dung.
+
 - Một đăng ký đạt khi đúng sự kiện, đúng phạm vi matcher, có hook kiểu `command` gọi trực tiếp script chuẩn và script tồn tại. Dùng danh sách token lệnh chuẩn của Baseline, gồm cả trình thông dịch, cờ và đường dẫn theo `CLAUDE_PROJECT_DIR`. Chấp nhận khác biệt khoảng trắng, cách đặt nháy tương đương và thứ tự các tên công cụ trong matcher. Phân tích tĩnh, không chạy lệnh trong settings.
 - Chấp nhận các đăng ký bổ sung và thứ tự khác trong mảng. Một wrapper hoặc matcher tùy biến mà bộ kiểm không nhận diện được phải được ghi là *cần đối chiếu thủ công*. Kết quả xác nhận cấu hình cấp repo; việc xác minh hook thực thi trong phiên Claude thực tế là bước kiểm tra vận hành riêng.
 - Trong repo nguồn, `bash scripts/gate.sh config` trả 1 nếu thiếu hoặc sai bất kỳ đăng ký chuẩn nào. Trong dự án đã cài, settings hợp lệ nhưng thiếu đăng ký hoặc script thì cảnh báo riêng từng mục. Trường hợp này trả 0 nếu mọi phép kiểm bắt buộc khác đạt. JSON hỏng vẫn là lỗi cấu hình.
