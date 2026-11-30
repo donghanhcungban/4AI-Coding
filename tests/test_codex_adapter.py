@@ -55,6 +55,32 @@ class CodexAdapter(unittest.TestCase):
         self.assertEqual(run(self.p("apply_patch", {"command": moved}))["permissionDecision"], "deny")
         self.assertIsNone(run(self.p("apply_patch", {"command": 1})))
 
+    def test_indented_crlf_and_heredoc_headers(self):
+        for body in ["*** Begin Patch\n  *** Add File: .env\n+K=1\n*** End Patch",
+                     "*** Begin Patch\r\n\t*** Add File: secrets/k.txt\r\n+K=1\r\n*** End Patch\r\n"]:
+            self.assertEqual(run(self.p("apply_patch", {"command": body}))["permissionDecision"], "deny", body)
+        heredoc = "apply_patch <<'EOF'\n" + patch(".env") + "EOF"
+        self.assertEqual(run(self.p("Bash", {"command": heredoc}))["permissionDecision"], "deny")
+        self.assertIsNone(run(self.p("Bash", {"command": "echo '*** x'"})))
+
+    def test_patch_files_split_per_file(self):
+        body = ("*** Begin Patch\n*** Update File: a.py\n@@\n-old\n+new\n context\n"
+                "*** Update File: b.py\n*** Move to: c.py\n+x\n*** Delete File: d.py\n*** End Patch")
+        self.assertEqual(mod["patch_files"](body), [("a.py", "old", "new"), ("b.py", "", "x"), ("c.py", "", "x"),
+                                                    ("d.py", "", "")])
+        self.assertEqual(mod["patch_files"]("+orphan\n"), [])
+
+    def test_ask_only_adding_assert_passes(self):
+        test_file = os.path.join(self.repo, "tests", "test_x.py")
+        os.makedirs(os.path.dirname(test_file))
+        with open(test_file, "w", encoding="utf-8") as f:
+            f.write("assert 1\nassert 2\nassert 3\n")
+        env = dict(os.environ, BASELINE_EDIT_GUARD_ASK="1")
+        add = "*** Begin Patch\n*** Update File: tests/test_x.py\n@@\n assert 3\n+assert 4\n*** End Patch"
+        self.assertIsNone(run(self.p("apply_patch", {"command": add}, self.repo), env=env))
+        drop = "*** Begin Patch\n*** Update File: tests/test_x.py\n@@\n-assert 3\n*** End Patch"
+        self.assertEqual(run(self.p("apply_patch", {"command": drop}, self.repo), env=env)["permissionDecision"], "deny")
+
     def test_ask_becomes_deny(self):
         env = dict(os.environ, BASELINE_EDIT_GUARD_ASK="1")
         out = run(self.p("apply_patch", {"command": patch(".github/workflows/ci.yml")}, self.repo), env=env)

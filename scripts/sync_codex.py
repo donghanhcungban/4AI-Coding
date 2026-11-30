@@ -19,10 +19,12 @@ from pathlib import Path
 EFFORTS = ("low", "medium", "high", "xhigh")  # model_reasoning_effort Codex nhận; `max` của Claude không ánh xạ
 FM_LINE = re.compile(r"([A-Za-z_][\w-]*):(?: (.*))?")
 # Codex không có CLAUDE_PROJECT_DIR; docs Codex khuyên lấy gốc bằng git. Hook dự án chỉ chạy sau khi tin cậy bằng /hooks.
+# Thiếu git/python3/adapter → exit 0 không in gì (fail-open, như phía Claude); không để exit 2 (Codex coi là chặn mọi lệnh).
 HOOKS_JSON = {"hooks": {"PreToolUse": [{
     "matcher": "^(Bash|apply_patch|mcp__.*[Mm]erge.*)$",
     "hooks": [{"type": "command", "timeout": 30, "statusMessage": "Baseline guard",
-               "command": 'python3 -I -B "$(git rev-parse --show-toplevel)/.claude/hooks/codex-adapter.py"'}]}]}}
+               "command": 'f="$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/codex-adapter.py"; '
+                          '[ -f "$f" ] && python3 -I -B "$f"; exit 0'}]}]}}
 ESC = {"\\": "\\\\", '"': '\\"', "\b": "\\b", "\t": "\\t", "\n": "\\n", "\f": "\\f", "\r": "\\r"}
 
 

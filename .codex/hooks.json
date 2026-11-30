@@ -8,7 +8,7 @@
             "type": "command",
             "timeout": 30,
             "statusMessage": "Baseline guard",
-            "command": "python3 -I -B \"$(git rev-parse --show-toplevel)/.claude/hooks/codex-adapter.py\""
+            "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/codex-adapter.py\"; [ -f \"$f\" ] && python3 -I -B \"$f\"; exit 0"
           }
         ]
       }
