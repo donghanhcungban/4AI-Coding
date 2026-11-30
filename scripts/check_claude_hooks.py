@@ -12,8 +12,10 @@ HOOKS = (
     ("SessionStart", "", "session-start.sh", ("bash",)),
     ("PreToolUse", "Bash", "pre-bash-guard.py", ("python3", "-I", "-B")),
     ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pre-edit-guard.py", ("python3", "-I", "-B")),
+    ("PreToolUse", "mcp__.*[Mm]erge.*", "pre-mcp-guard.py", ("python3", "-I", "-B")),
     ("PreCompact", "", "pre-compact.sh", ("bash",)),
     ("PostCompact", "", "post-compact.sh", ("bash",)),
+    ("SubagentStop", "", "subagent-stop.py", ("python3", "-I", "-B")),
 )
 
 
@@ -88,7 +90,7 @@ def main():
     for issue in issues:
         print(f"{'✗' if args.strict else '⚠'} {issue}. Xem docs/cai-dat.md.", file=sys.stderr)
     if not issues:
-        print("✓ Cấu hình đủ 5 đăng ký hook Claude Code")
+        print(f"✓ Cấu hình đủ {len(HOOKS)} đăng ký hook Claude Code")
     return int(args.strict and bool(issues))
 
 

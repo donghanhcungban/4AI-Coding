@@ -17,7 +17,7 @@ is_baseline() { [ -f "$1" ] && grep -qxF "# $BASELINE_MARK" "$1"; }  # đúng ng
 BASELINE_SH=(.claude/hooks/*.sh scripts/gate.sh scripts/install.sh git-hooks/*)
 BASELINE_PY=(.claude/hooks/*.py scripts/jobs.py scripts/context.py scripts/check_claude_hooks.py)
 # Test của Baseline (không chép sang dự án đích; tests/ của dự án đích chạy trong project_checks).
-BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py tests/test_context.py)
+BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py tests/test_context.py tests/test_agent_hooks.py)
 # Fail-closed: mặc định luật CHẶT (mọi agent có maxTurns, mọi file Baseline có dòng đánh dấu). Chỉ dự án đích mới
 # được nới, và chỉ khi có file .baseline-installed do install.sh ghi — xoá dòng đánh dấu không tắt được kiểm.
 BASELINE_SOURCE=1
@@ -85,7 +85,7 @@ PY
 }
 
 test_checks() {
-  step "test: unittest của Baseline (guard, edit-guard, commit-msg, install, context)"
+  step "test: unittest của Baseline (guard, edit-guard, commit-msg, install, context, agent-hooks)"
   local mods=() t
   for t in "${BASELINE_TESTS[@]}"; do is_baseline "$t" && mods+=("$t"); done
   if [ ${#mods[@]} -gt 0 ]; then

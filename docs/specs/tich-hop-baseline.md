@@ -15,8 +15,10 @@ Người dùng chính là người bảo trì cài Baseline vào repo đã có c
 | SessionStart | Mọi lần bắt đầu phiên | session-start.sh |
 | PreToolUse | Bash | pre-bash-guard.py |
 | PreToolUse | Edit, Write, MultiEdit, NotebookEdit | pre-edit-guard.py |
+| PreToolUse | Tool MCP có `merge` trong tên (`mcp__.*[Mm]erge.*`) | pre-mcp-guard.py |
 | PreCompact | Mọi lần trước nén | pre-compact.sh |
 | PostCompact | Mọi lần sau nén | post-compact.sh |
+| SubagentStop | Mọi subagent dừng (chỉ xét `executor*`) | subagent-stop.py |
 
 - Một đăng ký đạt khi đúng sự kiện, đúng phạm vi matcher, có hook kiểu `command` gọi trực tiếp script chuẩn và script tồn tại. Dùng danh sách token lệnh chuẩn của Baseline, gồm cả trình thông dịch, cờ và đường dẫn theo `CLAUDE_PROJECT_DIR`. Chấp nhận khác biệt khoảng trắng, cách đặt nháy tương đương và thứ tự các tên công cụ trong matcher. Phân tích tĩnh, không chạy lệnh trong settings.
 - Chấp nhận các đăng ký bổ sung và thứ tự khác trong mảng. Một wrapper hoặc matcher tùy biến mà bộ kiểm không nhận diện được phải được ghi là *cần đối chiếu thủ công*. Kết quả xác nhận cấu hình cấp repo; việc xác minh hook thực thi trong phiên Claude thực tế là bước kiểm tra vận hành riêng.
@@ -47,9 +49,9 @@ Các fixture bên dưới là repo tạm, cô lập Git config toàn cục của
 
 | Mã | Thiết lập và thao tác | Kết quả cần chứng minh |
 |---|---|---|
-| S-01 | Cài vào clone trống, chạy gate config | Exit 0, xác nhận đủ năm đăng ký và các script tương ứng, không có cảnh báo thiếu hook. |
+| S-01 | Cài vào clone trống, chạy gate config | Exit 0, xác nhận đủ bảy đăng ký và các script tương ứng, không có cảnh báo thiếu hook. |
 | S-02 | Ở bản sao nguồn, lần lượt bỏ một đăng ký, đổi sự kiện, thu hẹp matcher, đổi script hoặc làm thiếu script | Mỗi biến thể trả 1 và chỉ ra đăng ký bị ảnh hưởng. Bao gồm ca chỉ hỏng một trong hai matcher PreToolUse. |
-| S-03 | Cài vào đích có settings chỉ chứa `env`; chạy lại installer và gate config | Settings giống từng byte qua cả hai lần cài. Chẩn đoán liệt kê đủ năm đăng ký cần tích hợp. Gate trả 0 khi các kiểm tra khác đạt. |
+| S-03 | Cài vào đích có settings chỉ chứa `env`; chạy lại installer và gate config | Settings giống từng byte qua cả hai lần cài. Chẩn đoán liệt kê đủ bảy đăng ký cần tích hợp. Gate trả 0 khi các kiểm tra khác đạt. |
 | S-04 | Ở đích có đăng ký chuẩn cùng hook riêng, đổi thứ tự matcher; sau đó thử wrapper tùy biến | Trường hợp tương đương được công nhận. Wrapper chỉ nhận chẩn đoán cần đối chiếu. Hook riêng vẫn còn trong settings. |
 | S-05 | Chạy `--plan` trên đích có settings riêng; sau đó chạy gate config với JSON hỏng | Plan nêu phần cần tích hợp, cây file và Git config giữ nguyên. Gate với JSON hỏng trả 1. |
 | S-06 | Đặt `core.hooksPath` ở local, ở global của fixture, rồi thử giá trị rỗng | Installer giữ giá trị và nguồn cấu hình ở từng ca. Thông báo hướng người dùng tích hợp vào cơ chế hiện có. |
