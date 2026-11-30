@@ -34,7 +34,7 @@
 - Task không liên quan → phiên mới hoặc `/clear`; trạng thái lưu ở `PROGRESS.md`, không giữ trong đầu.
 - Tra cứu nhiều file → subagent `explore`; việc nhỏ tự làm (subagent nạp lại toàn bộ chỉ dẫn, tốn hơn).
 - Lập kế hoạch một lần, chạy theo file; không lập lại mỗi lượt.
-- Không đổi model giữa phiên (mất prompt cache); đặt `model`/`effort` ở frontmatter agent.
+- Không đổi model giữa phiên (mất prompt cache); đặt `model`/`effort` ở frontmatter agent. Bàn giao theo trần máy (lượt/giờ/tiền), không vì context đầy: context đầy → checkpoint + nén (§6b).
 - File chỉ dẫn chỉ ghi lệnh, quy ước không hiển nhiên, ranh giới cấm. Công cụ khác trỏ về file này, không chép lại.
 
 ## 4. Git và merge (chi tiết: `docs/git-merge.md`)

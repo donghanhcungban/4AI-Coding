@@ -17,8 +17,8 @@ kẹt** và **kiểm bằng lệnh tất định** trước khi cắt chữ tron
 | 4 | **Context tập trung**: phiên mới hoặc `/clear` giữa các task không liên quan; nén có chỉ dẫn (`docs/context-lifecycle.md`) | Mọi model kém đi khi input dài; bản tập trung ~300 token thắng bản đầy đủ ~113k (Chroma 2025, báo cáo NCC). `/clear` không tốn gì (docs Claude Code) |
 | 5 | **Lọc output trước khi đọc** (think-in-code): `grep`/`jq`/`head`, log ghi ra file rồi lọc; không `cat` file > 300 dòng | Output tool đi vào context và ở lại mọi lượt sau. Claude Code cắt Bash ở 30.000 ký tự, MCP ở 25.000 token — vẫn quá lớn cho việc đọc |
 | 6 | **File chỉ dẫn ngắn, chỉ ghi điều agent không tự suy ra**: lệnh build/test/lint, quy ước không chuẩn, ranh giới cấm. Không viết tổng quan repo | File context không cải thiện tỉ lệ giải mà tăng chi phí > 20% (Gloaguen et al. 2026); phần tổng quan không giúp, quy ước không chuẩn thì giúp. Một nghiên cứu khác: có AGENTS.md đi kèm token output thấp hơn 16,6%, thời gian chạy trung vị thấp hơn 28,6% (tương quan, Lulla et al. 2026) |
-| 7 | **Giữ tiền tố ổn định để ăn cache**: không đổi model giữa phiên; luật/tool cố định đứng đầu, chỉ nối thêm | Đọc cache thường = 0,05–0,1× giá input ở model hiện hành (Anthropic, OpenAI); model cũ có thể cao hơn. Đổi model luôn mất cache; đổi effort mất cache ở OpenAI và nhiều model Claude cũ |
-| 8 | **Nạp theo nhu cầu**: skill/rule có điều kiện thay vì nhồi vào file chỉ dẫn; MCP để defer, tắt server không dùng, ưu tiên CLI (`gh`) | Định nghĩa MCP: 5 server ≈ 55k token; tool search giảm ~85% (tuyên bố NCC). Skill chỉ nạp mô tả cho tới khi gọi |
+| 7 | **Giữ tiền tố ổn định để ăn cache**: không đổi model giữa phiên; luật/tool cố định đứng đầu, chỉ nối thêm | Đọc cache thường = 0,05–0,1× giá input ở model hiện hành (Anthropic, OpenAI); model cũ có thể cao hơn. Đổi model luôn mất cache; đổi effort mất cache ở OpenAI và nhiều model Claude cũ. **Đo trước khi tin**: `cache_read_input_tokens` > 0 trong `usage` của API hoặc JSON headless (`claude -p --output-format json`); bằng 0 qua nhiều lượt là tiền tố đang đổi |
+| 8 | **Nạp theo nhu cầu**: skill/rule có điều kiện thay vì nhồi vào file chỉ dẫn; MCP để defer, tắt server không dùng, ưu tiên CLI (`gh`) | Định nghĩa MCP: 5 server ≈ 55k token; tool search giảm ~85% (tuyên bố NCC). Skill chỉ nạp `description` cho tới khi gọi — viết `description` ngắn, đúng lúc dùng; mỗi `SKILL.md` < 500 dòng, chi tiết tách sang file phụ đọc khi cần (Agent Skills spec) |
 | 9 | **Model theo độ khó**: nhẹ cho tra cứu chỉ đọc, vừa cho code theo spec, mạnh cho kiến trúc/rà code | Docs Claude Code và Codex đều khuyên vậy. Không giao model nhẹ viết logic/rà bảo mật — sai thì sửa còn đắt hơn |
 | 10 | **Subagent chỉ khi việc đọc lớn**, không cho việc nhỏ | Subagent có context riêng, chỉ trả tóm tắt; nhưng mỗi subagent nạp lại file chỉ dẫn và tool, nên tổng token *tăng* (docs Codex; agent team ≈ 7× — tuyên bố NCC) |
 
@@ -58,7 +58,12 @@ là ranh giới bảo mật (terminal/tool của agent vẫn đọc được) �
 được công bố — đặt có chủ đích và đo bằng `/status`.
 
 ## 4. Ngân sách trong phiên
-| Đã dùng | Chế độ |
+Hai thứ khác nhau, xử lý khác nhau (theo X-Templates `LOOP-CTX-017`):
+- **Trần máy** (số lượt, giờ, tiền — `maxTurns`, `--max-turns`, `--max-budget-usd`, hạn người đặt) quyết định khi nào **bàn giao**.
+- **Context đầy không phải lý do bàn giao**: ghi checkpoint (`docs/context-lifecycle.md`) → để nén → đọc lại checkpoint +
+  `PROGRESS.md` → làm tiếp. Không nén giữa chừng (tool call dở, conflict, approval chờ).
+
+| Đã dùng trần máy | Chế độ |
 |---|---|
 | < 50% | Bình thường |
 | 50–80% | Tiết kiệm: không mở file > 300 dòng nguyên văn, giao đọc dài cho `explore` |
@@ -74,6 +79,8 @@ là ranh giới bảo mật (terminal/tool của agent vẫn đọc được) �
 - Bật hàng chục MCP server "phòng khi cần" → hàng chục nghìn token định nghĩa.
 - Chat một mạch qua nhiều task → context thối, đọc lại sai. Task mới = phiên mới/`/clear`.
 - Sửa cùng lỗi lần thứ 4, 5 → dừng ở lần 3.
+- Bàn giao chỉ vì context đầy → mất nhịp, phiên sau đọc lại từ đầu. Context đầy thì checkpoint + nén; bàn giao theo trần máy.
+- Tin prompt cache "chắc có" mà không xem `cache_read_input_tokens` → tiền tố đổi mỗi lượt (thời gian, ID ngẫu nhiên đặt đầu prompt) là trả giá input đầy đủ.
 
 ## 6. Bằng chứng (đọc 2026-11-28)
 | Nguồn | Loại | Kết quả chính |
