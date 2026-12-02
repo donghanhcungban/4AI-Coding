@@ -187,16 +187,16 @@ class Install(unittest.TestCase):
         for _ in range(2):
             p = sh(BASH, INSTALL, self.dst)
             self.assertEqual(p.returncode, 0, p.stderr)
-            self.assertEqual(p.stderr.count("cần đối chiếu đăng ký"), 7)
+            self.assertEqual(p.stderr.count("cần đối chiếu đăng ký"), 6)
         self.assertEqual(settings.read_bytes(), contents)
         self.assertEqual(settings.stat().st_mode & 0o777, 0o640)
         g = sh(BASH, "scripts/gate.sh", "config", cwd=self.dst)
         self.assertEqual(g.returncode, 0, g.stdout + g.stderr)
-        self.assertEqual(g.stderr.count("cần đối chiếu đăng ký"), 7)
+        self.assertEqual(g.stderr.count("cần đối chiếu đăng ký"), 6)
         settings.write_text("invalid JSON", encoding="utf-8")
         p = sh(BASH, INSTALL, self.dst, "--plan")
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("kiểm tra cấu hình Claude Code chưa hoàn tất", p.stderr)
+        self.assertIn("kiểm tra cấu hình hook chưa hoàn tất", p.stderr)
         self.assertEqual(settings.read_text(encoding="utf-8"), "invalid JSON")
         g = sh(BASH, "scripts/gate.sh", "config", cwd=self.dst)
         self.assertEqual(g.returncode, 1, g.stdout + g.stderr)
@@ -262,8 +262,8 @@ class Install(unittest.TestCase):
         checker = str(Path(ROOT) / "scripts/check_claude_hooks.py")
         result = sh("python3", checker, self.dst, "--strict")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertEqual(result.stderr.count("cần đối chiếu đăng ký"), 7)
-        self.assertEqual(result.stderr.count("thiếu script"), 7)
+        self.assertEqual(result.stderr.count("cần đối chiếu đăng ký"), 6)
+        self.assertEqual(result.stderr.count("thiếu script"), 6)
 
         settings = Path(self.dst) / ".claude/settings.json"
         settings.parent.mkdir()
@@ -358,7 +358,7 @@ class Install(unittest.TestCase):
         self.assertIn("thiếu dòng", g.stderr)
 
     def test_source_repo_stripping_all_marks_still_red(self):
-        """Fail-closed: xoá dòng đánh dấu ở cả ba file nguồn + agent thiếu maxTurns → cổng vẫn đỏ."""
+        """Fail-closed: xoá dòng đánh dấu ở cả ba file nguồn → cổng vẫn đỏ."""
         self.assertFalse(os.path.exists(os.path.join(ROOT, ".baseline-installed")))
         copy = os.path.join(self.tmp.name, "nguon2")
         for rel in sh("git", "ls-files", cwd=ROOT, env=dict(os.environ)).stdout.split():
@@ -371,11 +371,9 @@ class Install(unittest.TestCase):
                         if ln.strip() != "# baseline-file: base-ai-coding"]
             with open(victim, "w", encoding="utf-8") as f:
                 f.write("".join(kept))
-        with open(os.path.join(copy, ".claude", "agents", "x.md"), "w", encoding="utf-8") as f:
-            f.write("---\nname: x\ndescription: thiếu maxTurns\n---\n")
         g = sh(BASH, "scripts/gate.sh", "config", cwd=copy)
         self.assertEqual(g.returncode, 1, g.stdout + g.stderr)
-        self.assertIn("thiếu maxTurns", g.stderr)
+        self.assertIn("thiếu dòng", g.stderr)
 
     def test_plan_writes_nothing(self):
         p = sh(BASH, INSTALL, self.dst, "--plan")
@@ -400,7 +398,7 @@ class Install(unittest.TestCase):
             f.write("import os\n")
         with open(os.path.join(self.dst, "scripts", "deploy.sh"), "w", encoding="utf-8") as f:
             f.write("echo không +x, không phải việc của Baseline\n")
-        # tests/ kiểu pytest/jest và agent riêng thiếu maxTurns của dự án đích không làm đỏ cổng Baseline.
+        # tests/ kiểu pytest/jest của dự án đích không bị cổng Baseline chạy.
         os.makedirs(os.path.join(self.dst, "tests"))
         with open(os.path.join(self.dst, "tests", "test_app.py"), "w", encoding="utf-8") as f:
             f.write("def test_x():\n    assert 1\n")
@@ -409,12 +407,9 @@ class Install(unittest.TestCase):
             f.write("def test_x():\n    assert 1\n")
         with open(os.path.join(self.dst, "scripts", "install.sh"), "w", encoding="utf-8") as f:
             f.write("if then  # cú pháp sai, không +x: không phải việc của Baseline\n")
-        with open(os.path.join(self.dst, ".claude", "agents", "mine.md"), "w", encoding="utf-8") as f:
-            f.write("---\nname: mine\ndescription: agent riêng\n---\nviệc riêng\n")
         g = sh(BASH, "scripts/gate.sh", cwd=self.dst)
         self.assertEqual(g.returncode, 0, g.stdout + g.stderr)
-        self.assertIn("đủ 7 đăng ký", g.stdout)
-        self.assertIn("mine.md: agent thiếu maxTurns", g.stdout)
+        self.assertIn("đủ 6 đăng ký", g.stdout)
         again = sh(BASH, INSTALL, self.dst)
         self.assertEqual(again.returncode, 0, again.stderr)
         self.assertNotIn("chép       :", again.stdout)
@@ -461,13 +456,52 @@ class Gate(unittest.TestCase):
         result = self.assert_gate("shell", 1, "cú pháp bash")
         self.assertIn("thiếu quyền chạy", result.stderr)
 
-    def test_config_checks_codex_copies_only_once_generated(self):
-        self.assertNotIn("bản Codex", self.gate("config").stderr)  # chưa sinh: không kiểm
-        (self.root / ".codex/agents").mkdir(parents=True)
-        self.assert_gate("config", 1, "bản Codex lệch .claude/")
-        sync = sh("python3", str(self.root / "scripts/sync_codex.py"), str(self.root))
-        self.assertEqual(sync.returncode, 0, sync.stderr)
-        self.assert_gate("config", 0, "bản Codex khớp nguồn")
+    def test_install_registers_codex_guard_and_config_checks_json(self):
+        self.assertEqual(sh("git", "init", "-q", str(self.root)).returncode, 0)
+        config = self.root / ".codex/hooks.json"
+        expected = (Path(ROOT) / ".codex/hooks.json").read_bytes()
+        self.assertEqual(config.read_bytes(), expected)
+        rules = json.loads(expected)["hooks"]["PreToolUse"]
+        rule, = rules
+        self.assertIsNotNone(re.fullmatch(rule["matcher"], "Bash"))
+        hook, = rule["hooks"]
+        payload = {"tool_name": "Bash", "tool_input": {"command": "git push " + "--force origin x"},
+                   "cwd": str(self.root), "hook_event_name": "PreToolUse"}
+        result = subprocess.run([BASH, "-c", hook["command"]], cwd=self.root,
+                                input=json.dumps(payload), capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
+
+        config.write_bytes(expected + b"\n")
+        install = sh(BASH, INSTALL, str(self.root))
+        self.assertEqual(install.returncode, 0, install.stderr)
+        self.assertEqual(config.read_bytes(), expected + b"\n")
+        data = json.loads(expected)
+        data["hooks"]["PreToolUse"][:0] = [
+            {"matcher": "Other", "hooks": []},
+            {"matcher": rule["matcher"], "hooks": [{"type": "prompt"}, {"type": "command", "command": "true"}]},
+        ]
+        config.write_text(json.dumps(data), encoding="utf-8")
+        self.assert_gate("config", 0, "Cấu hình có guard Codex")
+        checker = ("python3", str(Path(ROOT) / "scripts/check_claude_hooks.py"), str(self.root), "--strict")
+        check = sh(*checker)
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+        adapter = self.root / ".claude/hooks/codex-adapter.py"
+        adapter.unlink()
+        self.assert_gate("config", 0, "Thiếu đăng ký PreToolUse hoặc adapter Codex")
+        config.write_text("{}", encoding="utf-8")
+        install = sh(BASH, INSTALL, str(self.root))
+        self.assertEqual(install.returncode, 0, install.stderr)
+        self.assertIn("Thiếu đăng ký PreToolUse hoặc adapter Codex", install.stderr)
+        self.assertEqual(config.read_text(encoding="utf-8"), "{}")
+        check = sh(*checker)
+        self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+        config.write_text("{", encoding="utf-8")
+        self.assert_gate("config", 1, "JSON lỗi hoặc sai cấu trúc: .codex/hooks.json")
+        check = sh(*checker)
+        self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+        config.unlink()
+        self.assert_gate("config", 1, "thiếu cấu hình Codex")
 
     def test_config_reports_missing_helper_and_broken_reference(self):
         (self.root / "scripts/check_claude_hooks.py").unlink()

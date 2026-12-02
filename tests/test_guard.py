@@ -1,17 +1,14 @@
 # baseline-file: base-ai-coding
-"""Kiểm hook guard và jobs.py. Chạy: python3 -m unittest discover -s tests"""
+"""Kiểm hook guard. Chạy: python3 -m unittest discover -s tests"""
 import importlib.util
-import io
 import json
 import os
 import subprocess
 import sys
 import unittest
-from unittest.mock import patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUARD = os.path.join(ROOT, ".claude", "hooks", "pre-bash-guard.py")
-sys.path.insert(0, os.path.join(ROOT, "scripts"))
 _spec = importlib.util.spec_from_file_location("pre_bash_guard", GUARD)
 guard = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(guard)
@@ -133,74 +130,6 @@ class EndToEnd(unittest.TestCase):
         for stdin in ["không phải json", "[]", json.dumps({"tool_input": {"command": 1}}), ""]:
             with self.subTest(stdin=stdin):
                 self.assertEqual(run_hook(stdin)[0], 0)
-
-
-class Jobs(unittest.TestCase):
-    def test_cpu_quota_limits_affinity(self):
-        import jobs
-
-        for quota, expected in (("250000 100000", 2), ("50000 100000", 1), ("max 100000", 8)):
-            with (
-                self.subTest(quota=quota),
-                patch.object(jobs.os, "sched_getaffinity", return_value=set(range(8)), create=True),
-                patch.object(jobs, "open", return_value=io.StringIO(quota), create=True),
-            ):
-                self.assertEqual(jobs.effective_cpus(), expected)
-
-    def test_cpu_fallback_without_affinity_or_quota(self):
-        import jobs
-
-        for cpu_count, expected in ((6, 6), (None, 1)):
-            with (
-                self.subTest(cpu_count=cpu_count),
-                patch.object(jobs.os, "cpu_count", return_value=cpu_count),
-                patch.object(jobs.os, "sched_getaffinity", side_effect=AttributeError, create=True),
-                patch.object(jobs, "open", side_effect=FileNotFoundError, create=True),
-            ):
-                self.assertEqual(jobs.effective_cpus(), expected)
-
-    def test_memory_availability(self):
-        import jobs
-
-        cases = (("MemTotal: 8192 kB\nMemAvailable: 4096 kB\n", 4),
-                 ("MemTotal: 8192 kB\n", None), ("MemAvailable: invalid kB\n", None))
-        for contents, expected in cases:
-            with self.subTest(contents=contents), patch.object(jobs, "open", return_value=io.StringIO(contents), create=True):
-                self.assertEqual(jobs.mem_available_mib(), expected)
-        with patch.object(jobs, "open", side_effect=FileNotFoundError, create=True):
-            self.assertIsNone(jobs.mem_available_mib())
-
-    def test_jobs_respect_load_reserve_and_memory(self):
-        import jobs
-
-        cases = ((1, 0, {}, None, 1),
-                 (8, 0, {}, None, 5),
-                 (8, 5, {"BASELINE_CPU_RESERVE": "2"}, None, 1),
-                 (8, AttributeError(), {}, None, 5),
-                 (8, OSError(), {"BASELINE_RAM_PER_WORKER": "256"}, 1024, 2),
-                 (8, 0, {"BASELINE_RAM_PER_WORKER": "256"}, 500, 1),
-                 (8, 0, {"BASELINE_RAM_PER_WORKER": "256"}, None, 5))
-        for cpus, load, env, memory, expected in cases:
-            side_effect = load if isinstance(load, Exception) else None
-            with (
-                self.subTest(cpus=cpus, load=load, env=env, memory=memory),
-                patch.dict(os.environ, env, clear=True),
-                patch.object(jobs, "effective_cpus", return_value=cpus),
-                patch.object(jobs, "mem_available_mib", return_value=memory),
-                patch.object(jobs.os, "getloadavg", return_value=(load, 0, 0), side_effect=side_effect, create=True),
-            ):
-                self.assertEqual(jobs.compute(), expected)
-
-    def test_override(self):
-        import jobs
-        with patch.dict(os.environ, BASELINE_JOBS="7"):
-            self.assertEqual(jobs.compute(), 7)
-
-    def test_jobs_cli_prints_requested_worker_count(self):
-        script = os.path.join(ROOT, "scripts", "jobs.py")
-        p = subprocess.run([sys.executable, script], env=dict(os.environ, BASELINE_JOBS="3"),
-                           capture_output=True, text=True, check=False)
-        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, "3\n", ""))
 
 
 if __name__ == "__main__":

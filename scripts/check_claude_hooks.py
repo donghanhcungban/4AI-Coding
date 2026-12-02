@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # baseline-file: base-ai-coding
-"""Đối chiếu đăng ký hook Claude cấp repo mà không thực thi lệnh trong settings."""
+"""Đối chiếu đăng ký hook Claude và Codex mà không thực thi lệnh trong cấu hình."""
 
 import argparse
 import json
@@ -15,8 +15,53 @@ HOOKS = (
     ("PreToolUse", "mcp__.*[Mm]erge.*", "pre-mcp-guard.py", ("python3", "-I", "-B")),
     ("PreCompact", "", "pre-compact.sh", ("bash",)),
     ("PostCompact", "", "post-compact.sh", ("bash",)),
-    ("SubagentStop", "", "subagent-stop.py", ("python3", "-I", "-B")),
 )
+
+
+CODEX_CONFIG = Path(".codex/hooks.json")
+CODEX_ADAPTER = Path(".claude/hooks/codex-adapter.py")
+CODEX_MATCHER = "^(Bash|apply_patch|mcp__.*[Mm]erge.*)$"
+CODEX_COMMAND = (
+    'f="$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/codex-adapter.py"; '
+    '[ -f "$f" ] && python3 -I -B "$f"; exit 0'
+)
+
+
+def planned_path(root, relative, plan_source):
+    target = root / relative
+    if plan_source and not target.exists() and not target.is_symlink():
+        return plan_source / relative
+    return target
+
+
+def codex_registration(config):
+    groups = config.get("hooks", {}).get("PreToolUse", [])
+    for group in groups:
+        if group.get("matcher") == CODEX_MATCHER:
+            for hook in group.get("hooks", []):
+                if hook.get("type") == "command" and hook.get("command") == CODEX_COMMAND:
+                    return True
+    return False
+
+
+def check_codex(args):
+    path = planned_path(args.root, CODEX_CONFIG, args.plan_source)
+    try:
+        config = json.loads(path.read_text(encoding="utf-8"))
+        registered = codex_registration(config)
+    except FileNotFoundError:
+        print("✗ thiếu cấu hình Codex: .codex/hooks.json", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, AttributeError, TypeError):
+        print("✗ JSON lỗi hoặc sai cấu trúc: .codex/hooks.json", file=sys.stderr)
+        return 1
+    adapter = planned_path(args.root, CODEX_ADAPTER, args.plan_source)
+    if not registered or not adapter.is_file():
+        marker = "✗" if args.strict else "⚠"
+        print(f"{marker} Thiếu đăng ký PreToolUse hoặc adapter Codex. Xem docs/cai-dat.md.", file=sys.stderr)
+        return int(args.strict)
+    print("✓ Cấu hình có guard Codex")
+    return 0
 
 
 def registered(groups, matcher, script, launcher):
@@ -59,9 +104,7 @@ def main():
     parser.add_argument("--strict", action="store_true")
     parser.add_argument("--plan-source", type=Path)
     args = parser.parse_args()
-    settings = args.root / ".claude/settings.json"
-    if args.plan_source and not settings.exists() and not settings.is_symlink():
-        settings = args.plan_source / ".claude/settings.json"
+    settings = planned_path(args.root, ".claude/settings.json", args.plan_source)
     try:
         config = json.loads(settings.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -91,7 +134,8 @@ def main():
         print(f"{'✗' if args.strict else '⚠'} {issue}. Xem docs/cai-dat.md.", file=sys.stderr)
     if not issues:
         print(f"✓ Cấu hình đủ {len(HOOKS)} đăng ký hook Claude Code")
-    return int(args.strict and bool(issues))
+    codex_status = check_codex(args)
+    return int(codex_status or (args.strict and bool(issues)))
 
 
 if __name__ == "__main__":

@@ -4,6 +4,9 @@ Theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo
 Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện tại.
 
 ## [Chưa phát hành]
+### Tinh gọn
+- Bỏ agent/skill đóng gói, trình sinh bản Codex, hook SubagentStop, công cụ tính worker và tài liệu mở rộng. Installer chép cấu hình hook Codex trực tiếp.
+
 ### Thêm
 - Guard cho Codex (ý tưởng từ X-Templates `xt_adapter.py`): `.claude/hooks/codex-adapter.py` nhận payload PreToolUse của Codex (`Bash`, `apply_patch` xét từng file trong patch, `mcp__*merge*`), chạy đúng ba guard của Claude Code, `ask` → `deny`; `.codex/hooks.json` do `sync_codex.py` sinh (gốc dự án lấy bằng `git rev-parse`). Định dạng payload/quyết định đối chiếu learn.chatgpt.com/docs/hooks (2026-11-30).
 - Bản Codex (từ X-Templates, ADR-0082): `scripts/sync_codex.py` sinh `.agents/skills/` (chép nguyên byte) và `.codex/agents/*.toml` (name, description, `model_reasoning_effort`, `developer_instructions`; không ghi `model`) từ `.claude/`; `gate.sh config` bắt bản sinh lệch nguồn (repo nguồn luôn, dự án đích khi đã sinh); `install.sh` chép trình sinh.
