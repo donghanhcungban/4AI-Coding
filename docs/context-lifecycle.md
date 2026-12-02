@@ -86,5 +86,5 @@ Gộp: object gộp theo khoá; **list bị thay nguyên** (gửi `merged_prs` t
 - Chưa có adapter Codex App Server (`thread/compact/start`), Agent SDK hay Responses API — thuộc Agent Desktop/X-Working, không phải repo mẫu.
 - Không đọc được số token context thật từ hook; người/agent phải đưa vào `decide` hoặc chấp nhận `unknown`.
 - Kho trạng thái là file cục bộ + `flock` (một máy). Nhiều worker cần kho chung (PostgreSQL…) — ngoài phạm vi.
-- Phiên cloud bị thu hồi thì `.baseline-state/` mất theo; trạng thái lâu dài vẫn phải nằm ở `PROGRESS.md` (`/handover`).
+- Phiên cloud bị thu hồi thì `.baseline-state/` mất theo; trạng thái lâu dài vẫn phải nằm ở `PROGRESS.md`.
 - Ngưỡng chưa có benchmark; điều chỉnh bằng dữ liệu, không đoán.

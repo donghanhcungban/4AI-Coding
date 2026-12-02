@@ -1,17 +1,15 @@
 # baseline-file: base-ai-coding
-"""Kiểm subagent-stop.py và pre-mcp-guard.py. Chạy: python3 -m unittest tests/test_agent_hooks.py"""
+"""Kiểm pre-mcp-guard.py. Chạy: python3 -m unittest tests/test_agent_hooks.py"""
 import json
 import os
 import runpy
 import subprocess
 import sys
-import tempfile
 import unittest.mock
 from contextlib import redirect_stdout
 from io import StringIO
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STOP = os.path.join(ROOT, ".claude", "hooks", "subagent-stop.py")
 MCP = os.path.join(ROOT, ".claude", "hooks", "pre-mcp-guard.py")
 SHA1 = "a" * 40
 
@@ -21,40 +19,6 @@ def run(script, payload):
     p = subprocess.run([sys.executable, "-I", "-B", script], input=raw, capture_output=True, text=True, check=False)
     assert p.returncode == 0, p.stderr
     return json.loads(p.stdout) if p.stdout.strip() else None
-
-
-class SubagentStop(unittest.TestCase):
-    def test_block_executor_without_exit_code(self):
-        for agent in ["executor", "executor-deep", "executor-mech", "plugin:executor"]:
-            out = run(STOP, {"agent_type": agent, "last_assistant_message": "Đã sửa xong, test xanh."})
-            self.assertEqual(out["decision"], "block", agent)
-
-    def test_pass_with_exit_code(self):
-        for msg in ["gate.sh test → exit 0", "exit code: 1", "rc=0", "Exit status 2", "mã thoát 0"]:
-            self.assertIsNone(run(STOP, {"agent_type": "executor", "last_assistant_message": msg}), msg)
-
-    def test_pass_other_agent_reentry_and_garbage(self):
-        self.assertIsNone(run(STOP, {"agent_type": "explore", "last_assistant_message": "xong"}))
-        self.assertIsNone(run(STOP, {"agent_type": "executor", "stop_hook_active": True, "last_assistant_message": "xong"}))
-        self.assertIsNone(run(STOP, "không phải json"))
-        self.assertIsNone(run(STOP, [1, 2]))
-        self.assertIsNone(run(STOP, {"agent_type": "executor", "agent_transcript_path": "/không/tồn/tại"}))
-
-    def test_transcript_fallback(self):
-        lines = ["rác", json.dumps({"type": "user", "message": {"content": "exit 0"}}),
-                 json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "chạy test → exit 0"}]}}),
-                 json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use"}, "x"]}}),
-                 json.dumps({"type": "assistant", "message": "x"})]
-        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as f:
-            f.write("\n".join(lines))
-        self.addCleanup(os.unlink, f.name)
-        self.assertIsNone(run(STOP, {"agent_type": "executor", "last_assistant_message": "", "agent_transcript_path": f.name}))
-        with open(f.name, "a", encoding="utf-8") as g:
-            g.write("\n" + json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "xong rồi"}]}}))
-        self.assertEqual(run(STOP, {"agent_type": "executor", "agent_transcript_path": f.name})["decision"], "block")
-
-    def test_empty_report_passes(self):
-        self.assertIsNone(run(STOP, {"agent_type": "executor", "last_assistant_message": "  "}))
 
 
 class McpGuard(unittest.TestCase):
@@ -86,14 +50,13 @@ class McpGuard(unittest.TestCase):
 class InProcess(unittest.TestCase):
     """Chạy trong tiến trình để coverage đo được nhánh `__main__`."""
 
-    def test_main_entrypoints(self):
-        for script, payload in [(STOP, {"agent_type": "executor", "last_assistant_message": "xong"}),
-                                (MCP, {"tool_name": "mcp__x__enable_auto_merge", "tool_input": {}})]:
-            buf = StringIO()
-            with unittest.mock.patch.object(sys, "stdin", StringIO(json.dumps(payload))), redirect_stdout(buf):
-                runpy.run_path(script, run_name="__main__")
-            self.assertIn("deny" if script == MCP else "block", buf.getvalue())
-            self.assertIn("main", runpy.run_path(script, run_name="nạp"))  # nạp như module: không chạy main
+    def test_main_entrypoint(self):
+        buf = StringIO()
+        payload = {"tool_name": "mcp__x__enable_auto_merge", "tool_input": {}}
+        with unittest.mock.patch.object(sys, "stdin", StringIO(json.dumps(payload))), redirect_stdout(buf):
+            runpy.run_path(MCP, run_name="__main__")
+        self.assertIn("deny", buf.getvalue())
+        self.assertIn("main", runpy.run_path(MCP, run_name="nạp"))
 
 
 if __name__ == "__main__":

@@ -1,8 +1,5 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "env": {
-    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
-  },
   "autoCompactWindow": 400000,
   "permissions": {
     "allow": [
@@ -99,17 +96,6 @@
             "type": "command",
             "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/hooks/post-compact.sh\"",
             "timeout": 20
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 -I -B \"${CLAUDE_PROJECT_DIR}/.claude/hooks/subagent-stop.py\"",
-            "timeout": 10
           }
         ]
       }

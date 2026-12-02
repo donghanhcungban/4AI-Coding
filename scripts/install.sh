@@ -10,15 +10,9 @@ dst="$(CDPATH='' cd -- "$dst" && pwd -P)"
 files=()
 while read -r -a group; do files+=("${group[@]}"); done <<'FILES'
   AGENTS.md CLAUDE.md .gitattributes
-  .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-compact.sh .claude/hooks/post-compact.sh .claude/hooks/pre-mcp-guard.py .claude/hooks/subagent-stop.py .claude/hooks/codex-adapter.py .claude/context-policy.json
-  .claude/agents/explore.md .claude/agents/executor.md .claude/agents/reviewer.md
-  .claude/agents/researcher.md .claude/agents/executor-mech.md .claude/agents/executor-deep.md .claude/agents/reviewer-alt.md .claude/agents/acceptance-author.md
-  .claude/skills/handover/SKILL.md .claude/skills/review/SKILL.md
-  .claude/skills/debug/SKILL.md .claude/skills/tdd/SKILL.md .claude/skills/research/SKILL.md .claude/skills/adr/SKILL.md
-  .claude/skills/gate/SKILL.md .claude/skills/incident/SKILL.md .claude/skills/upgrade/SKILL.md .claude/skills/migrate-db/SKILL.md
-  git-hooks/commit-msg git-hooks/pre-push scripts/jobs.py scripts/context.py scripts/check_claude_hooks.py scripts/sync_codex.py scripts/gate.sh .github/rulesets/main.json .github/PULL_REQUEST_TEMPLATE.md .github/workflows/ci.yml .github/workflows/pr-title.yml .github/workflows/secret-scan.yml .github/workflows/codeql.yml .github/lint/requirements.txt .github/dependabot.yml
-  docs/cai-dat.md docs/toi-uu-token.md docs/git-merge.md docs/dieu-phoi.md docs/phan-bo-tai-nguyen.md
-  docs/nguyen-tac.md docs/context-lifecycle.md docs/templates/PLAN.md docs/templates/SPEC.md docs/templates/POST-MORTEM.md docs/templates/RUNBOOK.md docs/adr/0000-mau.md
+  .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-compact.sh .claude/hooks/post-compact.sh .claude/hooks/pre-mcp-guard.py .claude/hooks/codex-adapter.py .claude/context-policy.json .codex/hooks.json
+  git-hooks/commit-msg git-hooks/pre-push scripts/context.py scripts/check_claude_hooks.py scripts/gate.sh .github/rulesets/main.json .github/PULL_REQUEST_TEMPLATE.md .github/workflows/ci.yml .github/workflows/pr-title.yml .github/workflows/secret-scan.yml .github/workflows/codeql.yml .github/lint/requirements.txt .github/dependabot.yml
+  docs/cai-dat.md docs/git-merge.md docs/context-lifecycle.md docs/san-co-ban.md
 FILES
 checker=scripts/check_claude_hooks.py
 if [ -e "$dst/$checker" ] || [ -L "$dst/$checker" ]; then
@@ -38,7 +32,7 @@ done
 hook_args=()
 if [ "$plan" = "--plan" ]; then hook_args+=(--plan-source "$src"); fi
 if ! python3 "$src/$checker" "$dst" "${hook_args[@]}"; then
-  echo "⚠ kiểm tra cấu hình Claude Code chưa hoàn tất. Xem docs/cai-dat.md." >&2
+  echo "⚠ kiểm tra cấu hình hook chưa hoàn tất. Xem docs/cai-dat.md." >&2
 fi
 # DEBT.md: sổ nợ review trống cho dự án đích (AGENTS.md §2b)
 if [ -e "$dst/DEBT.md" ]; then echo "giữ nguyên : DEBT.md"
@@ -72,7 +66,7 @@ else
 - Commit cuối trên nhánh chính: xem \`git log -1\` · Đang chặn: không · Câu hỏi cần người: không
 EOF
 fi
-# Dấu hiệu dự án đích: gate.sh nới luật (maxTurns chỉ cảnh báo, file trùng tên được bỏ qua) chỉ khi có file này.
+# Dấu hiệu dự án đích: gate.sh bỏ qua file trùng tên của dự án chỉ khi có file này.
 if [ -e "$dst/.baseline-installed" ]; then echo "giữ nguyên : .baseline-installed"
 else
   echo "tạo mới    : .baseline-installed"

@@ -37,7 +37,7 @@
 
 ## 6. Tài liệu tối thiểu
 - `README.md`: mô tả, yêu cầu môi trường, cài–chạy–test, cấu hình; lệnh trong README được CI chạy thật.
-- Quyết định lớn có ADR (`docs/adr/`, skill `/adr`); phần mềm triển khai có runbook (`docs/templates/RUNBOOK.md`).
+- Ghi quyết định kiến trúc quan trọng. Dịch vụ triển khai cần hướng dẫn vận hành.
 - Liên kết nội bộ trỏ tới file có thật. → Kiểm: `bash scripts/gate.sh config` (tham chiếu).
 - File trạng thái `PROGRESS.md` ≤ 8 KB để phiên sau tiếp tục (AGENTS.md §6).
 
