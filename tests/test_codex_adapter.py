@@ -62,6 +62,11 @@ class CodexAdapter(unittest.TestCase):
         heredoc = "apply_patch <<'EOF'\n" + patch(".env") + "EOF"
         self.assertEqual(run(self.p("Bash", {"command": heredoc}))["permissionDecision"], "deny")
         self.assertIsNone(run(self.p("Bash", {"command": "echo '*** x'"})))
+        # header patch trong lệnh không gọi apply_patch (echo, commit message) không bị chặn nhầm (DEBT 2026-11-30)
+        self.assertIsNone(run(self.p("Bash", {"command": 'echo "*** Delete File: .env"'})))
+        # tên lệnh che bằng nháy nhưng có khung patch: vẫn xét từng file
+        hidden = "ap\"\"ply_patch <<'EOF'\n" + patch(".env") + "EOF"
+        self.assertEqual(run(self.p("Bash", {"command": hidden}))["permissionDecision"], "deny")
 
     def test_cd_prefix_before_apply_patch(self):
         def bash(prefix, path="k.txt", cwd=None):
