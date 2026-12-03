@@ -5,7 +5,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 
 ## [Chưa phát hành]
 ### Sửa
-- Trả hết 4 nợ 🟢: codex-adapter chỉ phân tích patch trong lệnh Bash có gọi `apply_patch` (hết chặn nhầm `echo "*** Delete File: .env"`); test khoá biên `schema_version = SCHEMA_VERSION + 1`; `docs/git-merge.md` kiểm REQUEST CHANGES theo review mới nhất của từng người thay vì `reviewDecision`; sửa câu gộp về `schema_version` mới hơn.
+- Trả hết 4 nợ 🟢: codex-adapter chỉ phân tích patch trong lệnh Bash có gọi `apply_patch` hoặc có khung `*** Begin Patch` (hết chặn nhầm `echo "*** Delete File: .env"`); test khoá biên `schema_version = SCHEMA_VERSION + 1`; `docs/git-merge.md` kiểm REQUEST CHANGES theo review mới nhất của từng người thay vì `reviewDecision`; sửa câu gộp về `schema_version` mới hơn.
 
 ### Tinh gọn
 - Bỏ agent/skill đóng gói, trình sinh bản Codex, hook SubagentStop, công cụ tính worker và tài liệu mở rộng. Installer chép cấu hình hook Codex trực tiếp.

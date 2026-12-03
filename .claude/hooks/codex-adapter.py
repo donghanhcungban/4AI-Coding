@@ -112,7 +112,9 @@ def decide(data):
     root = project_root(cwd)
     if tool == "Bash":
         why = run_guard("pre-bash-guard.py", {"tool_input": {"command": cmd}}, root)
-        if why or not (isinstance(cmd, str) and "*** " in cmd and APPLY.search(cmd)):  # chỉ xét patch khi có apply_patch
+        # xét patch khi gọi apply_patch hoặc có khung patch (bắt cả tên lệnh che bằng nháy `ap""ply_patch`);
+        # header lẻ trong echo/commit message không có khung → không chặn nhầm
+        if why or not (isinstance(cmd, str) and "*** " in cmd and (APPLY.search(cmd) or "*** Begin Patch" in cmd)):
             return why
         base, why = patch_base(cmd, cwd)
         return why or check_patch(cmd, base, root)
