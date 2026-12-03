@@ -112,7 +112,7 @@ def decide(data):
     root = project_root(cwd)
     if tool == "Bash":
         why = run_guard("pre-bash-guard.py", {"tool_input": {"command": cmd}}, root)
-        if why or not (isinstance(cmd, str) and "*** " in cmd):
+        if why or not (isinstance(cmd, str) and "*** " in cmd and APPLY.search(cmd)):  # chỉ xét patch khi có apply_patch
             return why
         base, why = patch_base(cmd, cwd)
         return why or check_patch(cmd, base, root)

@@ -410,12 +410,13 @@ class State(unittest.TestCase):
         self.assertEqual(self.run_cli("checkpoint", "write", "--quiet").returncode, 0)
         self.assertEqual(json.loads(self.read("checkpoint.json"))["context"]["confidence"], "unknown")
         # schema mới hơn bản đang chạy: fail-closed, không hạ phiên bản âm thầm (review #22 🟡)
+        newer = ctx.SCHEMA_VERSION + 1  # đúng biên: `sv > SCHEMA_VERSION + 1` phải làm test đỏ
         cp = json.loads(self.read("checkpoint.json"))
-        cp["schema_version"] = 99
+        cp["schema_version"] = newer
         with open(os.path.join(self.env["BASELINE_STATE_DIR"], "checkpoint.json"), "w", encoding="utf-8") as f:
             json.dump(cp, f)
         self.assertEqual(self.run_cli("checkpoint", "write", "--quiet").returncode, 2)
-        self.assertEqual(json.loads(self.read("checkpoint.json"))["schema_version"], 99)
+        self.assertEqual(json.loads(self.read("checkpoint.json"))["schema_version"], newer)
         cp = json.loads(self.read("checkpoint.json"))
         cp["schema_version"] = True  # validate (đọc file) phải phân biệt bool với số nguyên
         bad = os.path.join(self.tmp.name, "bad.json")

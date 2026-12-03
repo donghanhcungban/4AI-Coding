@@ -4,6 +4,9 @@ Theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo
 Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện tại.
 
 ## [Chưa phát hành]
+### Sửa
+- Trả hết 4 nợ 🟢: codex-adapter chỉ phân tích patch trong lệnh Bash có gọi `apply_patch` (hết chặn nhầm `echo "*** Delete File: .env"`); test khoá biên `schema_version = SCHEMA_VERSION + 1`; `docs/git-merge.md` kiểm REQUEST CHANGES theo review mới nhất của từng người thay vì `reviewDecision`; sửa câu gộp về `schema_version` mới hơn.
+
 ### Tinh gọn
 - Bỏ agent/skill đóng gói, trình sinh bản Codex, hook SubagentStop, công cụ tính worker và tài liệu mở rộng. Installer chép cấu hình hook Codex trực tiếp.
 
@@ -23,7 +26,7 @@ Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện 
 
 ### Sửa
 - `codex-adapter.py` (nợ 🟡 review #33): `cd <đường> && apply_patch <<EOF` qua Bash tính đường file theo thư mục sau `cd` (Codex áp patch ở đó) nên mẫu theo thư mục (`secrets/`, `.github/workflows/`) không còn lọt; tiền tố khác `cd` đơn giản (biến, glob, nối lệnh) bị chặn vì không biết thư mục thật; bỏ điều kiện thừa trong `patch_files`.
-- `scripts/context.py` (review #21): checkpoint cũ có giá trị không hợp lệ (trigger/confidence lạ, số âm, sha không phải chuỗi, `state_revision` là bool/chuỗi/âm, `schema_version` cũ hơn) không còn chặn mọi lần ghi; `schema_version` mới hơn vẫn dừng (exit 2), không hạ phiên bản — về giá trị mẫu, ghi `checkpoint_scrubbed`; test khoá thêm đột biến miễn URL và kiểm bool. `docs/git-merge.md`: PR mọi mức do agent tự merge khi đạt.
+- `scripts/context.py` (review #21): checkpoint cũ có giá trị không hợp lệ (trigger/confidence lạ, số âm, sha không phải chuỗi, `state_revision` là bool/chuỗi/âm, `schema_version` cũ hơn) không còn chặn mọi lần ghi mà về giá trị mẫu, ghi `checkpoint_scrubbed`; riêng `schema_version` mới hơn vẫn dừng (exit 2), không hạ phiên bản; test khoá thêm đột biến miễn URL và kiểm bool. `docs/git-merge.md`: PR mọi mức do agent tự merge khi đạt.
 - Trả hết nợ 🟢 trong `DEBT.md`: checkpoint cũ/sửa tay có trường sai kiểu không còn chặn mọi lần ghi (trở về giá trị mẫu, sự kiện `checkpoint_scrubbed`); miễn che URL chỉ khi `scheme://` + tên miền hoặc `localhost` (`password: x://hunter2abc` bị che); test khoá lookahead cờ lồng; `DEBT.md` mẫu ghi quy ước dòng `- 🟡`/`- 🟢`; `docs/cai-dat.md`, `docs/git-merge.md` nói rõ `DEBT.md`.
 - `scripts/context.py` (review #17): cờ `true`/`false`/`null`/`none` sau từ khoá bí mật không bị che; URL chỉ được miễn khi mở đầu bằng `scheme://`; tài liệu nói đúng phạm vi che.
 - `scripts/context.py`: checkpoint cũ có object lồng trong list không còn chặn mọi lần ghi (lọc + sự kiện `checkpoint_scrubbed`); che mật khẩu chữ thuần ở dạng gán `khoá=giá trị`/giá trị trong nháy, thêm ngưỡng pha hoa-thường/ký hiệu cho dạng có khoảng trắng; test khoá biên ngưỡng.

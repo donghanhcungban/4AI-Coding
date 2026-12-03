@@ -33,6 +33,7 @@ Ghim head đảm bảo không merge nhầm commit mới đẩy sau khi đã ki�
 - **Cao**: xác thực, phân quyền, thanh toán, mật mã, bí mật, PII, schema/migration, hook/workflow/ruleset.
 - Review **một lần**: 🔴 phải sửa trước merge; 🟡/🟢 chưa sửa thì ghi nợ vào `DEBT.md`; đạt ngưỡng 10 🟡 hoặc 30 🟢 thì sửa toàn bộ nợ mở mọi mức trước việc mới (`AGENTS.md` §2b). Push thêm commit → head đổi → review lại phần delta.
 - **Không làm cổng xanh bằng cách nới cấu hình** (skip test, hạ ngưỡng). Chạm CI/hook thì nêu lý do trong PR.
+- Kiểm REQUEST CHANGES bằng review **mới nhất của từng người**, không dựa vào `reviewDecision` (rỗng khi ruleset không bắt duyệt): `gh api repos/<owner>/<repo>/pulls/<N>/reviews --jq 'map(select(.state != "COMMENTED")) | group_by(.user.login) | map(last.state)'` không được chứa `CHANGES_REQUESTED`.
 - CI đỏ ≠ merge. Nhánh tụt: cập nhật rồi chạy lại CI, không merge mù.
 
 ## Bẫy

@@ -1,15 +1,17 @@
 # PROGRESS.md — Base-AI-Coding
 
-> Nhánh làm việc: `chore/minimal-baseline` · Mốc nguồn: `5b58d4b`
+> Nhánh làm việc: `seeker/gifted-albattani-bk6hn5` · Mốc nguồn: `d47a222` (#35 đã merge)
 
 ## Đang làm
-- Tinh gọn Baseline: bỏ agent/skill đóng gói, công cụ chia tài nguyên và tài liệu mở rộng. Installer cài trực tiếp cấu hình hook Codex.
+- Tối ưu sau đợt tinh gọn #35: trả hết 4 nợ 🟢 mở trong `DEBT.md`.
 
 ## Tiếp theo
-- Các thay đổi đã qua cổng cục bộ. Theo dõi nợ mở trong `DEBT.md`.
+- Mở PR nháp, chờ CI, review mức cao (chạm hook), merge ghim head.
 
 ## Quyết định
 - Giữ guard Claude/Codex, cổng CI, ruleset, luật nợ review, quy trình merge ghim head và checkpoint UACM-lite.
+- codex-adapter chỉ xét thân patch trong Bash khi lệnh có `apply_patch`/`applypatch`; tên lệnh che bằng nháy vẫn là giới hạn đã chấp nhận.
 
 ## Bàn giao phiên
-- `bash scripts/gate.sh`: exit 0, 129 test. `bash scripts/gate.sh coverage`: exit 0, 100% dòng và nhánh Python. `python3 .github/coverage/bash_report.py`: exit 0, 181/181 dòng. Cài mới và đăng ký guard Codex được kiểm bằng bộ test.
+- Đã rà: không còn tham chiếu treo tới file bị xoá ở #35; nhánh `seeker/optimistic-cray-vg4qfx` cũ hơn `main`, không có việc dở.
+- Đột biến `sv > SCHEMA_VERSION + 1` làm `tests.test_context` đỏ (1 failure) — test biên có hiệu lực.
