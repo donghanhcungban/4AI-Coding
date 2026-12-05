@@ -9,12 +9,9 @@ import sys
 from pathlib import Path
 
 HOOKS = (
-    ("SessionStart", "", "session-start.sh", ("bash",)),
     ("PreToolUse", "Bash", "pre-bash-guard.py", ("python3", "-I", "-B")),
     ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pre-edit-guard.py", ("python3", "-I", "-B")),
     ("PreToolUse", "mcp__.*[Mm]erge.*", "pre-mcp-guard.py", ("python3", "-I", "-B")),
-    ("PreCompact", "", "pre-compact.sh", ("bash",)),
-    ("PostCompact", "", "post-compact.sh", ("bash",)),
 )
 
 

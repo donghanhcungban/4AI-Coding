@@ -1,7 +1,6 @@
 name: CodeQL
 
-# SAST cho Python (hook, script của Baseline và mã Python của dự án). Lấy từ X-Templates.
-# install.sh chép sang dự án đích: thêm ngôn ngữ của dự án vào `languages` (vd `python, javascript-typescript`).
+# Quét mã Python của repo nguồn Base-AI-Coding.
 on:
   push:
     branches: [main]

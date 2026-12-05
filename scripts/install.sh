@@ -3,17 +3,37 @@
 # Cài Base-AI-Coding vào một dự án: chép-nếu-chưa-có, không ghi đè. Dùng: install.sh <dự-án> [--plan]
 set -euo pipefail
 src="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd -P)"
-dst="${1:?dùng: install.sh <thư-mục-dự-án> [--plan]}"; plan="${2:-}"
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || { [ "$#" -eq 2 ] && [ "$2" != "--plan" ]; }; then
+  echo "dùng: install.sh <thư-mục-dự-án> [--plan]" >&2
+  exit 2
+fi
+dst="$1"
+plan="${2:-}"
 [ -d "$dst" ] || { echo "không có thư mục $dst" >&2; exit 2; }
 case "$dst" in /*) ;; *) dst="./$dst";; esac
 dst="$(CDPATH='' cd -- "$dst" && pwd -P)"
 files=()
 while read -r -a group; do files+=("${group[@]}"); done <<'FILES'
-  AGENTS.md CLAUDE.md .gitattributes
-  .claude/settings.json .claude/hooks/session-start.sh .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-compact.sh .claude/hooks/post-compact.sh .claude/hooks/pre-mcp-guard.py .claude/hooks/codex-adapter.py .claude/context-policy.json .codex/hooks.json
-  git-hooks/commit-msg git-hooks/pre-push scripts/context.py scripts/check_claude_hooks.py scripts/gate.sh .github/rulesets/main.json .github/PULL_REQUEST_TEMPLATE.md .github/workflows/ci.yml .github/workflows/pr-title.yml .github/workflows/secret-scan.yml .github/workflows/codeql.yml .github/lint/requirements.txt .github/dependabot.yml
-  docs/cai-dat.md docs/git-merge.md docs/context-lifecycle.md docs/san-co-ban.md
+  AGENTS.md CLAUDE.md .gitattributes .gitignore
+  .claude/settings.json .codex/hooks.json
+  .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-mcp-guard.py .claude/hooks/codex-adapter.py
+  git-hooks/commit-msg git-hooks/pre-push scripts/check_claude_hooks.py scripts/gate.sh
+  .github/rulesets/main.json .github/workflows/ci.yml .github/workflows/pr-title.yml .github/workflows/secret-scan.yml .github/lint/requirements.txt
+  docs/cai-dat.md docs/git-merge.md
 FILES
+
+# Kiểm tra thư mục cha trước khi ghi, kể cả ở chế độ --plan.
+for f in "${files[@]}"; do
+  parent="$f"
+  while [[ "$parent" == */* ]]; do
+    parent="${parent%/*}"
+    if [ -L "$dst/$parent" ] || { [ -e "$dst/$parent" ] && [ ! -d "$dst/$parent" ]; }; then
+      echo "không thể cài: $parent phải là thư mục thật trong dự án" >&2
+      exit 2
+    fi
+  done
+done
+
 checker=scripts/check_claude_hooks.py
 if [ -e "$dst/$checker" ] || [ -L "$dst/$checker" ]; then
   if ! cmp -s "$src/$checker" "$dst/$checker"; then
@@ -22,9 +42,6 @@ if [ -e "$dst/$checker" ] || [ -L "$dst/$checker" ]; then
 fi
 for f in "${files[@]}"; do
   if [ -e "$dst/$f" ] || [ -L "$dst/$f" ]; then echo "giữ nguyên : $f"; continue; fi
-  if [ "$f" = .github/dependabot.yml ] && [ -e "$dst/.github/dependabot.yaml" ]; then
-    echo "giữ nguyên : .github/dependabot.yaml (không chép $f)"; continue
-  fi
   echo "chép       : $f"
   [ "$plan" = "--plan" ] && continue
   mkdir -p "$(dirname "$dst/$f")"; cp -p "$src/$f" "$dst/$f"
@@ -34,43 +51,19 @@ if [ "$plan" = "--plan" ]; then hook_args+=(--plan-source "$src"); fi
 if ! python3 "$src/$checker" "$dst" "${hook_args[@]}"; then
   echo "⚠ kiểm tra cấu hình hook chưa hoàn tất. Xem docs/cai-dat.md." >&2
 fi
-# DEBT.md: sổ nợ review trống cho dự án đích (AGENTS.md §2b)
-if [ -e "$dst/DEBT.md" ]; then echo "giữ nguyên : DEBT.md"
-else
-  echo "tạo mới    : DEBT.md"
-  [ "$plan" = "--plan" ] || printf '%s\n' "# DEBT.md — nợ review" "" \
-    "> 🔴 không ghi nợ — sửa trước merge. Ngưỡng (AGENTS.md §2b): 10 🟡 hoặc 30 🟢 nợ mở → sửa toàn bộ nợ mở mọi mức trước việc mới." \
-    "> Một dòng mỗi nợ, bắt đầu đúng bằng \`- 🟡\` hoặc \`- 🟢\` để đếm: \`grep -c '^- 🟢' DEBT.md\`. Sửa xong thì xoá dòng." "" \
-    "## Nợ mở" "" "## Giới hạn đã chấp nhận (không tính nợ)" > "$dst/DEBT.md"
-fi
-# PROGRESS.md: tạo bản trống cho dự án đích (không chép trạng thái của repo nguồn)
-if [ -e "$dst/PROGRESS.md" ]; then echo "giữ nguyên : PROGRESS.md"
+if [ -e "$dst/PROGRESS.md" ] || [ -L "$dst/PROGRESS.md" ]; then
+  echo "giữ nguyên : PROGRESS.md"
 else
   echo "tạo mới    : PROGRESS.md"
-  [ "$plan" = "--plan" ] || cat > "$dst/PROGRESS.md" <<EOF
-# PROGRESS.md — $(basename "$dst")
-
-> Cập nhật: $(date +%F) · Nhánh: $(git -C "$dst" symbolic-ref --short HEAD 2>/dev/null || echo "?")
-
-## Đang làm
-- Vừa cài Baseline; chưa có việc.
-
-## Tiếp theo
-1. Điền mục **Lệnh** trong \`AGENTS.md\` và hàm \`project_checks\` trong \`scripts/gate.sh\`.
-2. Import \`.github/rulesets/main.json\` sau khi CI \`quality\` xanh trên một PR.
-
-## Quyết định
-- $(date +%F) Cài Baseline từ Base-AI-Coding.
-
-## Bàn giao phiên
-- Commit cuối trên nhánh chính: xem \`git log -1\` · Đang chặn: không · Câu hỏi cần người: không
-EOF
+  if [ "$plan" != "--plan" ]; then
+    printf '%s\n' '# Bàn giao' '' 'Việc đang làm, bước tiếp theo, trở ngại và kết quả kiểm gần nhất.' > "$dst/PROGRESS.md"
+  fi
 fi
-# Dấu hiệu dự án đích: gate.sh bỏ qua file trùng tên của dự án chỉ khi có file này.
-if [ -e "$dst/.baseline-installed" ]; then echo "giữ nguyên : .baseline-installed"
+if [ -e "$dst/.baseline-installed" ] || [ -L "$dst/.baseline-installed" ]; then
+  echo "giữ nguyên : .baseline-installed"
 else
   echo "tạo mới    : .baseline-installed"
-  [ "$plan" = "--plan" ] || echo "Cài từ Base-AI-Coding. gate.sh nới luật cho file riêng của dự án khi có file này; đừng xoá." > "$dst/.baseline-installed"
+  [ "$plan" = "--plan" ] || echo "Đánh dấu dự án đã cài Base-AI-Coding." > "$dst/.baseline-installed"
 fi
 # git hook: chỉ cài khi dự án là repo git và chưa có hook riêng. Có core.hooksPath (cục bộ hoặc TOÀN CỤC) thì
 # không đụng: thư mục đó có thể dùng chung cho mọi repo của người dùng.
@@ -99,4 +92,4 @@ if top="$(git -C "$dst" rev-parse --show-toplevel 2>/dev/null)" && [ "$top" = "$
     fi
   fi
 fi
-echo "Xong. Việc kế: điền mục Lệnh trong AGENTS.md; kiểm tra hook và các check PR trước khi import ruleset — xem docs/cai-dat.md"
+echo "Tiếp theo: điền project_checks trong scripts/gate.sh, kiểm hook và CI. Xem docs/cai-dat.md."

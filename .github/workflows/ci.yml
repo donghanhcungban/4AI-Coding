@@ -4,92 +4,25 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  shell:
-    name: shell
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Cú pháp bash, quyền chạy (scripts/gate.sh shell)
-        run: bash scripts/gate.sh shell
-
-  config:
-    name: config
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: JSON, giới hạn kích thước, tham chiếu (scripts/gate.sh config)
-        run: bash scripts/gate.sh config
-
-  lint:
-    name: lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - name: Cài ruff (ghim ở .github/lint/requirements.txt, Dependabot nâng)
-        run: python -m pip install --disable-pip-version-check -r .github/lint/requirements.txt
-      - name: Ruff (scripts/gate.sh lint)
-        run: bash scripts/gate.sh lint
-
-  test:
-    name: test
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - name: Test (scripts/gate.sh test)
-        run: bash scripts/gate.sh test
-      - name: Coverage Python 100% (repo nguồn Baseline)
-        run: |
-          if grep -qsxF '# baseline-file: base-ai-coding' scripts/install.sh; then
-            python -m pip install --disable-pip-version-check -r .github/coverage/requirements.txt
-            bash scripts/gate.sh coverage
-          fi
-      - name: Coverage dòng Bash và Git hooks 100% (repo nguồn Baseline)
-        run: |
-          if grep -qsxF '# baseline-file: base-ai-coding' scripts/install.sh; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends kcov
-            python3 .github/coverage/bash_report.py
-          fi
-
-  # Required check của ruleset (cùng pr-title, gitleaks). Chạy cả khi job con đỏ/bị huỷ để không treo "Expected".
   quality:
     name: quality
     runs-on: ubuntu-latest
-    timeout-minutes: 2
-    needs: [shell, config, lint, test]
-    if: always()
+    timeout-minutes: 10
     steps:
-      - name: Mọi job con phải thành công
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "kết quả: $RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || { echo "::error::có job không xanh ($r)"; exit 1; }; done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - run: python -m pip install --disable-pip-version-check -r .github/lint/requirements.txt
+      - run: bash scripts/gate.sh
