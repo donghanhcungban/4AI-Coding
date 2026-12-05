@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # baseline-file: base-ai-coding
 # Cổng chất lượng — MỘT nguồn cho cả cục bộ và CI (.github/workflows/ci.yml gọi đúng lệnh này).
-# Dùng: bash scripts/gate.sh [shell|config|lint|test|coverage|all] (mặc định all). Exit ≠ 0 nếu có phần đỏ.
+# Dùng: bash scripts/gate.sh [shell|config|lint|test|all] (mặc định all). Exit ≠ 0 nếu có phần đỏ.
 # Dự án cài Baseline: thêm lệnh test/lint của dự án vào hàm project_checks bên dưới.
 set -uo pipefail
 CDPATH='' cd -- "$(dirname "$0")/.." || exit 1
@@ -15,9 +15,9 @@ bad() { echo "✗ $*" >&2; fail=1; }
 BASELINE_MARK="baseline-file: base-ai-coding"
 is_baseline() { [ -f "$1" ] && grep -qxF "# $BASELINE_MARK" "$1"; }  # đúng nguyên dòng, không phải chuỗi con
 BASELINE_SH=(.claude/hooks/*.sh scripts/gate.sh scripts/install.sh git-hooks/*)
-BASELINE_PY=(.claude/hooks/*.py scripts/context.py scripts/check_claude_hooks.py)
+BASELINE_PY=(.claude/hooks/*.py scripts/check_claude_hooks.py)
 # Test của Baseline (không chép sang dự án đích; tests/ của dự án đích chạy trong project_checks).
-BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py tests/test_context.py tests/test_agent_hooks.py tests/test_codex_adapter.py)
+BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py tests/test_agent_hooks.py tests/test_codex_adapter.py)
 # Fail-closed: mặc định luật CHẶT (mọi file Baseline có dòng đánh dấu). Chỉ dự án đích mới
 # được nới, và chỉ khi có file .baseline-installed do install.sh ghi — xoá dòng đánh dấu không tắt được kiểm.
 BASELINE_SOURCE=1
@@ -55,12 +55,14 @@ config_checks() {
   else
     bad "thiếu trình kiểm tra Baseline scripts/check_claude_hooks.py"
   fi
-  for f in .claude/context-policy.json .github/rulesets/*.json; do
+  for f in .github/rulesets/*.json; do
     [ -f "$f" ] || continue
     python3 -c "import json,sys; json.load(open(sys.argv[1], encoding='utf-8'))" "$f" || bad "JSON lỗi: $f"
   done
-  [ "$(wc -l < AGENTS.md)" -le 200 ] || bad "AGENTS.md > 200 dòng"
-  [ "$(wc -c < PROGRESS.md)" -le 8192 ] || bad "PROGRESS.md > 8 KB"
+  [ -f AGENTS.md ] && [ "$(wc -l < AGENTS.md)" -le 200 ] || bad "AGENTS.md thiếu hoặc quá 200 dòng"
+  if [ -f PROGRESS.md ]; then
+    [ "$(wc -c < PROGRESS.md)" -le 8192 ] || bad "PROGRESS.md > 8 KB"
+  fi
   step "config: tệp được nhắc trong AGENTS.md/CLAUDE.md phải tồn tại"
   # Bỏ chỗ giữ chỗ (<…>) và hậu tố :dòng.
   # shellcheck disable=SC2016
@@ -70,33 +72,18 @@ config_checks() {
 }
 
 test_checks() {
-  step "test: unittest của Baseline (guard, edit-guard, commit-msg, install, context, mcp-guard, codex-adapter)"
+  step "test: unittest của Baseline (guard, Git hooks, installer và cấu hình)"
   local mods=() t
-  for t in "${BASELINE_TESTS[@]}"; do is_baseline "$t" && mods+=("$t"); done
+  for t in "${BASELINE_TESTS[@]}"; do
+    if is_baseline "$t"; then mods+=("$t")
+    elif [ "$BASELINE_SOURCE" = 1 ]; then bad "thiếu test Baseline hoặc dòng đánh dấu: $t"
+    fi
+  done
   if [ ${#mods[@]} -gt 0 ]; then
     python3 -m unittest "${mods[@]}" || bad "unittest đỏ"
   else
     echo "(không có test của Baseline — test của dự án chạy trong project_checks)"
   fi
-}
-
-coverage_checks() {
-  set -e
-  if [ "$BASELINE_SOURCE" != 1 ]; then
-    echo "coverage chỉ dành cho repo nguồn Baseline" >&2
-    exit 2
-  fi
-  report_dir="$(mktemp -d)"
-  trap 'rm -rf -- "$report_dir"' EXIT
-  export COVERAGE_FILE="$report_dir/.coverage"
-  export COVERAGE_RCFILE="$PWD/.github/coverage/.coveragerc"
-  if ! python3 -m coverage --version >/dev/null 2>&1; then
-    echo "thiếu coverage: python3 -m pip install -r .github/coverage/requirements.txt" >&2
-    exit 1
-  fi
-  python3 -m coverage run -m unittest "${BASELINE_TESTS[@]}"
-  python3 -m coverage combine --quiet
-  python3 -m coverage report
 }
 
 lint_checks() {
@@ -117,10 +104,13 @@ lint_checks() {
 }
 
 project_checks() {
-  :  # Dự án thật: thêm lệnh test/lint ở đây, ví dụ `npm test` hoặc `pytest -q`.
+  # Thay hai dòng dưới bằng lệnh kiểm thật của dự án, ví dụ `npm test` hoặc `pytest -q`.
+  echo "Chưa cấu hình project_checks trong scripts/gate.sh." >&2
+  return 2
 }
 
 run_project_checks() {
+  [ "$BASELINE_SOURCE" = 0 ] || return 0
   local result
   (set -e; project_checks)
   result=$?
@@ -132,13 +122,8 @@ case "${1:-all}" in
   config) config_checks ;;
   lint) lint_checks ;;
   test) test_checks; run_project_checks ;;
-  coverage)
-    (coverage_checks)
-    result=$?
-    if [ "$result" -ne 0 ]; then bad "coverage thất bại (mã thoát $result)"; fi
-    ;;
   all) shell_checks; config_checks; lint_checks; test_checks; run_project_checks ;;
-  *) echo "dùng: gate.sh [shell|config|lint|test|coverage|all]" >&2; exit 2 ;;
+  *) echo "dùng: gate.sh [shell|config|lint|test|all]" >&2; exit 2 ;;
 esac
 [ "$fail" = 0 ] && echo "✓ gate xanh" || echo "✗ gate đỏ" >&2
 exit "$fail"

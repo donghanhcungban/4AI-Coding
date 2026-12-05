@@ -2,12 +2,9 @@
 """Kiểm pre-mcp-guard.py. Chạy: python3 -m unittest tests/test_agent_hooks.py"""
 import json
 import os
-import runpy
 import subprocess
 import sys
-import unittest.mock
-from contextlib import redirect_stdout
-from io import StringIO
+import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MCP = os.path.join(ROOT, ".claude", "hooks", "pre-mcp-guard.py")
@@ -45,18 +42,6 @@ class McpGuard(unittest.TestCase):
         self.assertIsNone(run(MCP, {"tool_name": "mcp__github__get_merge_status", "tool_input": {}}))
         self.assertIsNone(run(MCP, "không phải json"))
         self.assertIsNone(run(MCP, [1]))
-
-
-class InProcess(unittest.TestCase):
-    """Chạy trong tiến trình để coverage đo được nhánh `__main__`."""
-
-    def test_main_entrypoint(self):
-        buf = StringIO()
-        payload = {"tool_name": "mcp__x__enable_auto_merge", "tool_input": {}}
-        with unittest.mock.patch.object(sys, "stdin", StringIO(json.dumps(payload))), redirect_stdout(buf):
-            runpy.run_path(MCP, run_name="__main__")
-        self.assertIn("deny", buf.getvalue())
-        self.assertIn("main", runpy.run_path(MCP, run_name="nạp"))
 
 
 if __name__ == "__main__":

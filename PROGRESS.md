@@ -1,17 +1,6 @@
-# PROGRESS.md — Base-AI-Coding
+# Bàn giao
 
-> Nhánh làm việc: `seeker/gifted-albattani-bk6hn5` · Mốc nguồn: `d47a222` (#35 đã merge)
-
-## Đang làm
-- Tối ưu sau đợt tinh gọn #35: trả hết 4 nợ 🟢 mở trong `DEBT.md`.
-
-## Tiếp theo
-- Mở PR nháp, chờ CI, review mức cao (chạm hook), merge ghim head.
-
-## Quyết định
-- Giữ guard Claude/Codex, cổng CI, ruleset, luật nợ review, quy trình merge ghim head và checkpoint UACM-lite.
-- codex-adapter xét thân patch trong Bash khi lệnh có `apply_patch` hoặc khung `*** Begin Patch`; tên lệnh che bằng nháy vẫn là giới hạn đã chấp nhận.
-
-## Bàn giao phiên
-- Đã rà: không còn tham chiếu treo tới file bị xoá ở #35; nhánh `seeker/optimistic-cray-vg4qfx` cũ hơn `main`, không có việc dở.
-- Đột biến `sv > SCHEMA_VERSION + 1` làm `tests.test_context` đỏ (1 failure) — test biên có hiệu lực.
+- Tinh gọn bộ nền từ `37a54e0`. Hướng dẫn chung, guard Claude/Codex, Git hooks và các check bắt buộc của GitHub vẫn là phần cốt lõi.
+- Bàn giao phiên qua ghi chú ngắn. CI chạy một lần cổng kiểm dùng chung. Installer yêu cầu điền lệnh kiểm dự án trước khi cổng xanh.
+- `CI=1 bash scripts/gate.sh` với Ruff 0.17.6 đã qua 75 test, mã thoát 0.
+- Việc tiếp theo: duyệt PR theo [quy trình merge](docs/git-merge.md).

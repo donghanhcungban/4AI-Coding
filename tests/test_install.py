@@ -95,7 +95,7 @@ class Install(unittest.TestCase):
         p = sh(BASH, INSTALL, target.name, cwd=directory, env=env)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertTrue((target / "scripts/gate.sh").is_file())
-        self.assertIn("Nhánh: ?", (target / "PROGRESS.md").read_text(encoding="utf-8"))
+        self.assertTrue((target / "PROGRESS.md").is_file())
         self.assertFalse((target / ".git").exists())
         self.assertEqual(list((other / target.name).iterdir()), [])
 
@@ -181,18 +181,18 @@ class Install(unittest.TestCase):
         settings.chmod(0o640)
         plan = sh(BASH, INSTALL, self.dst, "--plan")
         self.assertEqual(plan.returncode, 0, plan.stderr)
-        self.assertIn("sẽ chép: .claude/hooks/post-compact.sh", plan.stdout)
-        self.assertIn("PostCompact", plan.stderr)
+        self.assertIn("sẽ chép: .claude/hooks/pre-mcp-guard.py", plan.stdout)
+        self.assertIn("pre-mcp-guard.py", plan.stderr)
         self.assertEqual(sorted(os.listdir(self.dst)), [".claude", ".git"])
         for _ in range(2):
             p = sh(BASH, INSTALL, self.dst)
             self.assertEqual(p.returncode, 0, p.stderr)
-            self.assertEqual(p.stderr.count("cần đối chiếu đăng ký"), 6)
+            self.assertEqual(p.stderr.count("cần đối chiếu đăng ký"), 3)
         self.assertEqual(settings.read_bytes(), contents)
         self.assertEqual(settings.stat().st_mode & 0o777, 0o640)
         g = sh(BASH, "scripts/gate.sh", "config", cwd=self.dst)
         self.assertEqual(g.returncode, 0, g.stdout + g.stderr)
-        self.assertEqual(g.stderr.count("cần đối chiếu đăng ký"), 6)
+        self.assertEqual(g.stderr.count("cần đối chiếu đăng ký"), 3)
         settings.write_text("invalid JSON", encoding="utf-8")
         p = sh(BASH, INSTALL, self.dst, "--plan")
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -205,11 +205,10 @@ class Install(unittest.TestCase):
         self.assertEqual(sh(BASH, INSTALL, self.dst).returncode, 0)
         settings = Path(self.dst) / ".claude/settings.json"
         original = settings.read_text(encoding="utf-8")
-        script = Path(self.dst) / ".claude/hooks/post-compact.sh"
+        script = Path(self.dst) / ".claude/hooks/pre-mcp-guard.py"
         checker = ("python3", "scripts/check_claude_hooks.py", ".", "--strict")
         for event, change, expected in (
-            ("SessionStart", lambda h: h.pop("SessionStart"), "SessionStart"),
-            ("wrong event", lambda h: h.update(Other=h.pop("PreCompact")), "PreCompact"),
+            ("wrong event", lambda h: h.update(Other=h.pop("PreToolUse")), "PreToolUse"),
             ("matcher", lambda h: h["PreToolUse"][1].update(matcher="Edit"), "pre-edit-guard.py"),
             ("wrong command", lambda h: h["PreToolUse"][0]["hooks"][0].update(command="echo wrapper"), "pre-bash-guard.py"),
         ):
@@ -231,7 +230,7 @@ class Install(unittest.TestCase):
         script.unlink()
         p = sh(*checker, cwd=self.dst)
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
-        self.assertIn("post-compact.sh: thiếu script", p.stderr)
+        self.assertIn("pre-mcp-guard.py: thiếu script", p.stderr)
 
     def test_hook_registration_rejects_malformed_entries(self):
         checker = Path(ROOT) / "scripts/check_claude_hooks.py"
@@ -239,22 +238,22 @@ class Install(unittest.TestCase):
         entries = [
             None,
             {"hooks": {}},
-            {"matcher": "SessionStart", "hooks": []},
+            {"matcher": "Edit", "hooks": []},
             {"hooks": []},
-            {"hooks": [
+            {"matcher": "Bash", "hooks": [
                 "command",
-                {"type": "prompt", "command": "bash"},
+                {"type": "prompt", "command": "python3"},
                 {"type": "command", "command": None},
-                {"type": "command", "command": "bash\ntrue"},
-                {"type": "command", "command": 'bash "unterminated'},
-                {"type": "command", "command": "bash another-script.sh"},
+                {"type": "command", "command": "python3\ntrue"},
+                {"type": "command", "command": 'python3 "unterminated'},
+                {"type": "command", "command": "python3 another-script.py"},
             ]},
         ]
-        args = ("", "session-start.sh", ("bash",))
+        args = ("Bash", "pre-bash-guard.py", ("python3", "-I", "-B"))
         self.assertFalse(registered(entries, *args))
         entries[-1]["hooks"].append({
             "type": "command",
-            "command": 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"',
+            "command": 'python3 -I -B "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-bash-guard.py"',
         })
         self.assertTrue(registered(entries, *args))
 
@@ -262,8 +261,8 @@ class Install(unittest.TestCase):
         checker = str(Path(ROOT) / "scripts/check_claude_hooks.py")
         result = sh("python3", checker, self.dst, "--strict")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertEqual(result.stderr.count("cần đối chiếu đăng ký"), 6)
-        self.assertEqual(result.stderr.count("thiếu script"), 6)
+        self.assertEqual(result.stderr.count("cần đối chiếu đăng ký"), 3)
+        self.assertEqual(result.stderr.count("thiếu script"), 3)
 
         settings = Path(self.dst) / ".claude/settings.json"
         settings.parent.mkdir()
@@ -300,14 +299,14 @@ class Install(unittest.TestCase):
                         if r["type"] == "required_status_checks")
         self.assertEqual({rule["context"] for rule in required}, set(checks))
 
-    def test_keeps_existing_dependabot_yaml(self):
-        """Dự án đã có .github/dependabot.yaml → không chép thêm dependabot.yml (hai cấu hình song song)."""
-        os.makedirs(os.path.join(self.dst, ".github"))
-        with open(os.path.join(self.dst, ".github", "dependabot.yaml"), "w", encoding="utf-8") as f:
-            f.write("version: 2\nupdates: []\n")
-        p = sh(BASH, INSTALL, self.dst)
-        self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertFalse(os.path.exists(os.path.join(self.dst, ".github", "dependabot.yml")))
+    def test_installs_gitignore_without_overwriting_project_rules(self):
+        ignore = Path(self.dst) / ".gitignore"
+        self.assertEqual(sh(BASH, INSTALL, self.dst).returncode, 0)
+        for name, expected in ((".env", 0), ("nested/.env.local", 0), (".env.example", 1)):
+            self.assertEqual(sh("git", "check-ignore", name, cwd=self.dst).returncode, expected)
+        ignore.write_text("/dist/\n", encoding="utf-8")
+        self.assertEqual(sh(BASH, INSTALL, self.dst).returncode, 0)
+        self.assertEqual(ignore.read_text(encoding="utf-8"), "/dist/\n")
 
     def test_install_list_complete_and_exists(self):
         """Danh sách files của install.sh: mọi mục có thật; đủ mọi script Baseline (trừ chính install.sh)."""
@@ -320,9 +319,12 @@ class Install(unittest.TestCase):
         tracked = sh("git", "ls-files", ".claude/hooks", "scripts", "git-hooks", ".github", cwd=ROOT,
                      env=dict(os.environ)).stdout.split()
         need = [t for t in tracked if t != "scripts/install.sh"
-                and not t.startswith(".github/coverage/")
+                and t != ".github/workflows/codeql.yml"
                 and (t.startswith(("git-hooks/", ".github/workflows/", ".github/lint/")) or t.endswith((".sh", ".py")))]
         self.assertEqual(sorted(set(need) - set(listed)), [])
+        self.assertTrue(set(listed).isdisjoint({
+            ".github/workflows/codeql.yml", ".github/dependabot.yml", ".github/PULL_REQUEST_TEMPLATE.md",
+        }))
 
     def test_gate_covers_every_baseline_script(self):
         """Mọi script/test Baseline có trong repo phải nằm trong BASELINE_SH/PY/TESTS của gate.sh (không bị bỏ qua)."""
@@ -387,12 +389,12 @@ class Install(unittest.TestCase):
     def test_install_then_gate_green_and_idempotent(self):
         p = sh(BASH, INSTALL, self.dst)
         self.assertEqual(p.returncode, 0, p.stderr)
-        for rel in ["AGENTS.md", "PROGRESS.md", "DEBT.md", ".baseline-installed", ".claude/settings.json", "scripts/gate.sh", ".github/workflows/ci.yml"]:
+        for rel in ["AGENTS.md", "PROGRESS.md", ".gitignore", ".baseline-installed", ".claude/settings.json", "scripts/gate.sh", ".github/workflows/ci.yml"]:
             self.assertTrue(os.path.exists(os.path.join(self.dst, rel)), rel)
         self.assertTrue(os.access(os.path.join(self.dst, ".git", "hooks", "commit-msg"), os.X_OK))
         with open(os.path.join(self.dst, "PROGRESS.md"), encoding="utf-8") as f:
             progress = f.read()
-        self.assertIn("Nhánh: main", progress)
+        self.assertIn("bước tiếp theo", progress)
         # Python riêng của dự án đích trong scripts/ không được làm đỏ lint của Baseline.
         with open(os.path.join(self.dst, "scripts", "app.py"), "w", encoding="utf-8") as f:
             f.write("import os\n")
@@ -408,13 +410,42 @@ class Install(unittest.TestCase):
         with open(os.path.join(self.dst, "scripts", "install.sh"), "w", encoding="utf-8") as f:
             f.write("if then  # cú pháp sai, không +x: không phải việc của Baseline\n")
         g = sh(BASH, "scripts/gate.sh", cwd=self.dst)
+        self.assertEqual(g.returncode, 1, g.stdout + g.stderr)
+        self.assertIn("Chưa cấu hình project_checks", g.stderr)
+        gate = Path(self.dst) / "scripts/gate.sh"
+        configured = re.sub(
+            r'(?m)^  echo "Chưa cấu hình project_checks.*\n  return 2$',
+            "  touch ran-project-checks",
+            gate.read_text(encoding="utf-8"),
+        )
+        gate.write_text(configured, encoding="utf-8")
+        g = sh(BASH, "scripts/gate.sh", cwd=self.dst)
         self.assertEqual(g.returncode, 0, g.stdout + g.stderr)
-        self.assertIn("đủ 6 đăng ký", g.stdout)
+        self.assertIn("đủ 3 đăng ký", g.stdout)
+        self.assertTrue((Path(self.dst) / "ran-project-checks").is_file())
         again = sh(BASH, INSTALL, self.dst)
         self.assertEqual(again.returncode, 0, again.stderr)
         self.assertNotIn("chép       :", again.stdout)
         with open(os.path.join(self.dst, "PROGRESS.md"), encoding="utf-8") as f:
             self.assertEqual(f.read(), progress)
+
+    def test_invalid_options_leave_target_untouched(self):
+        for args in (("--plna",), ("",), ("--plan", "extra")):
+            with self.subTest(args=args):
+                self.assertEqual(sh(BASH, INSTALL, self.dst, *args).returncode, 2)
+                self.assertEqual(os.listdir(self.dst), [".git"])
+
+    def test_install_stops_before_writing_to_linked_directories(self):
+        external = Path(self.tmp.name) / "shared-settings"
+        external.mkdir()
+        (Path(self.dst) / ".claude").symlink_to(external, target_is_directory=True)
+        for args in (("--plan",), ()):
+            with self.subTest(args=args):
+                result = sh(BASH, INSTALL, self.dst, *args)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(".claude phải là thư mục thật", result.stderr)
+                self.assertEqual(list(external.iterdir()), [])
+                self.assertFalse((Path(self.dst) / "AGENTS.md").exists())
 
     def test_missing_target(self):
         self.assertEqual(sh(BASH, INSTALL, os.path.join(self.tmp.name, "khong-co")).returncode, 2)
@@ -450,7 +481,7 @@ class Gate(unittest.TestCase):
         return result
 
     def test_shell_reports_syntax_and_permission_errors(self):
-        script = self.root / ".claude/hooks/session-start.sh"
+        script = self.root / "git-hooks/pre-push"
         script.write_text("# baseline-file: base-ai-coding\nif then\n", encoding="utf-8")
         script.chmod(0o644)
         result = self.assert_gate("shell", 1, "cú pháp bash")
@@ -505,7 +536,7 @@ class Gate(unittest.TestCase):
 
     def test_config_reports_missing_helper_and_broken_reference(self):
         (self.root / "scripts/check_claude_hooks.py").unlink()
-        (self.root / ".claude/context-policy.json").write_text("{", encoding="utf-8")
+        (self.root / ".github/rulesets/main.json").write_text("{", encoding="utf-8")
         agents = self.root / "AGENTS.md"
         with agents.open("a", encoding="utf-8") as file:
             file.write("\nXem `docs/khong-co.md`.\n")
@@ -523,19 +554,8 @@ class Gate(unittest.TestCase):
         (empty / "scripts").mkdir(parents=True)
         self.assert_gate("lint", 0, "không có file Python", GATE_TEST_ROOT=str(empty))
 
-    def test_coverage_modes_and_command_sequence(self):
-        self.assert_gate("coverage", 1, "chỉ dành cho repo nguồn")
-        (self.root / ".baseline-installed").unlink()
-        self.tool("python3", "exit 1")
-        self.assert_gate("coverage", 1, "thiếu coverage")
-        self.tool("python3", 'printf "%s\n" "$*"')
-        result = self.assert_gate("coverage", 0, "✓ gate xanh")
-        self.assertIn("-m coverage run -m unittest", result.stdout)
-        self.assertIn("-m coverage combine --quiet", result.stdout)
-        self.assertIn("-m coverage report", result.stdout)
-
     def test_test_mode_and_invalid_arguments(self):
-        self.assert_gate("test", 0, "không có test của Baseline")
+        self.assert_gate("test", 1, "Chưa cấu hình project_checks")
         self.assert_gate("unknown", 2, "dùng: gate.sh")
         self.assert_gate("shell", 1, "No such file or directory", GATE_TEST_ROOT=str(self.root / "missing"), LC_ALL="C")
         tests = self.root / "tests"
@@ -544,9 +564,9 @@ class Gate(unittest.TestCase):
         self.tool("python3", "exit 2")
         self.assert_gate("test", 1, "unittest đỏ")
 
-    def test_all_checks_on_installed_project(self):
+    def test_all_checks_require_project_configuration(self):
         self.tool("ruff", "exit 0")
-        self.assert_gate("all", 0, "✓ gate xanh")
+        self.assert_gate("all", 1, "Chưa cấu hình project_checks")
 
 
 if __name__ == "__main__":

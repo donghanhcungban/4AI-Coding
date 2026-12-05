@@ -4,6 +4,11 @@ Theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo
 Lịch sử chi tiết: `git log`. PROGRESS.md chỉ giữ trạng thái hiện tại.
 
 ## [Chưa phát hành]
+### Tinh gọn bộ nền
+- Dùng `PROGRESS.md` để bàn giao. Bỏ công cụ quản lý context, hook tự ghi checkpoint và sổ nợ có ngưỡng tự động. Installer giữ dữ liệu từ bản cũ.
+- Chạy một cổng `quality` cho lint, cấu hình và test. Bỏ yêu cầu coverage tuyệt đối và bước đo Kcov. CodeQL, Dependabot và mẫu PR dành cho repo nguồn.
+- Dùng quyền mặc định của Claude Code. Installer kiểm đối số và đường dẫn trước khi ghi, thêm `.gitignore` khi chưa có. Cổng dự án đích yêu cầu lệnh kiểm thật.
+
 ### Sửa
 - Trả hết 4 nợ 🟢: codex-adapter chỉ phân tích patch trong lệnh Bash có gọi `apply_patch` hoặc có khung `*** Begin Patch` (hết chặn nhầm `echo "*** Delete File: .env"`); test khoá biên `schema_version = SCHEMA_VERSION + 1`; `docs/git-merge.md` kiểm REQUEST CHANGES theo review mới nhất của từng người thay vì `reviewDecision`; sửa câu gộp về `schema_version` mới hơn.
 

@@ -1,5 +1,6 @@
 .env
 .env.*
+!.env.example
 node_modules/
 __pycache__/
 *.log
@@ -10,5 +11,5 @@ __pycache__/
 .claude/settings.local.json
 CLAUDE.local.md
 .venv/
-# Trạng thái UACM-lite (checkpoint, nhật ký sự kiện): không commit
+# Giữ checkpoint của các bản Baseline cũ ngoài Git.
 .baseline-state/
