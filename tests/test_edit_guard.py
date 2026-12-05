@@ -42,7 +42,8 @@ class EditGuard(unittest.TestCase):
                 self.assertEqual(run(self.root, os.path.join(self.root, rel), content="K=1"), "deny")
 
     def test_ask_gate_config(self):
-        for rel in [".github/workflows/ci.yml", ".claude/settings.json", "ruff.toml", ".github/rulesets/main.json"]:
+        for rel in [".github/workflows/ci.yml", ".claude/settings.json", "ruff.toml", ".github/rulesets/main.json",
+                    ".codex/hooks.json", "scripts/gate.sh", "scripts/check_claude_hooks.py", ".github/lint/requirements.txt"]:
             with self.subTest(rel=rel):
                 self.assertEqual(run(self.root, os.path.join(self.root, rel), content="x"), "ask")
 

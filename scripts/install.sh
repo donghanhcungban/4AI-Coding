@@ -12,6 +12,10 @@ plan="${2:-}"
 [ -d "$dst" ] || { echo "không có thư mục $dst" >&2; exit 2; }
 case "$dst" in /*) ;; *) dst="./$dst";; esac
 dst="$(CDPATH='' cd -- "$dst" && pwd -P)"
+if [ "$dst" = "$src" ]; then
+  echo "chọn dự án đích khác checkout Base-AI-Coding" >&2
+  exit 2
+fi
 files=()
 while read -r -a group; do files+=("${group[@]}"); done <<'FILES'
   AGENTS.md CLAUDE.md .gitattributes .gitignore
@@ -23,7 +27,11 @@ while read -r -a group; do files+=("${group[@]}"); done <<'FILES'
 FILES
 
 # Kiểm tra thư mục cha trước khi ghi, kể cả ở chế độ --plan.
-for f in "${files[@]}"; do
+for f in "${files[@]}" PROGRESS.md .baseline-installed; do
+  if { [ -e "$dst/$f" ] || [ -L "$dst/$f" ]; } && [ ! -f "$dst/$f" ]; then
+    echo "không thể cài: $f phải là tệp thường" >&2
+    exit 2
+  fi
   parent="$f"
   while [[ "$parent" == */* ]]; do
     parent="${parent%/*}"

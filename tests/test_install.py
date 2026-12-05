@@ -429,6 +429,15 @@ class Install(unittest.TestCase):
         with open(os.path.join(self.dst, "PROGRESS.md"), encoding="utf-8") as f:
             self.assertEqual(f.read(), progress)
 
+    def test_install_rejects_directory_in_place_of_file_before_copy(self):
+        target = Path(self.dst)
+        (target / "scripts/gate.sh").mkdir(parents=True)
+        for args in (("--plan",), ()):
+            result = sh(BASH, INSTALL, self.dst, *args)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("scripts/gate.sh", result.stderr)
+            self.assertFalse((target / "AGENTS.md").exists())
+
     def test_invalid_options_leave_target_untouched(self):
         for args in (("--plna",), ("",), ("--plan", "extra")):
             with self.subTest(args=args):
@@ -539,10 +548,11 @@ class Gate(unittest.TestCase):
         (self.root / ".github/rulesets/main.json").write_text("{", encoding="utf-8")
         agents = self.root / "AGENTS.md"
         with agents.open("a", encoding="utf-8") as file:
-            file.write("\nXem `docs/khong-co.md`.\n")
+            file.write("\nXem `docs/khong-co.md` và [cài đặt](docs/missing.md#setup).\n")
         result = self.assert_gate("config", 1, "thiếu trình kiểm tra Baseline")
         self.assertIn("JSON lỗi", result.stderr)
         self.assertIn("tham chiếu chết: docs/khong-co.md", result.stderr)
+        self.assertIn("tham chiếu chết: docs/missing.md", result.stderr)
 
     def test_lint_distinguishes_missing_ruff_from_failure(self):
         (self.bin / "grep").symlink_to(shutil.which("grep"))
