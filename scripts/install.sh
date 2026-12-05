@@ -44,7 +44,10 @@ for f in "${files[@]}"; do
   if [ -e "$dst/$f" ] || [ -L "$dst/$f" ]; then echo "giữ nguyên : $f"; continue; fi
   echo "chép       : $f"
   [ "$plan" = "--plan" ] && continue
-  mkdir -p "$(dirname "$dst/$f")"; cp -p "$src/$f" "$dst/$f"
+  if [[ "$f" == */* && ! -d "$dst/${f%/*}" ]]; then
+    mkdir -p "$dst/${f%/*}"
+  fi
+  cp -p "$src/$f" "$dst/$f"
 done
 hook_args=()
 if [ "$plan" = "--plan" ]; then hook_args+=(--plan-source "$src"); fi
