@@ -65,6 +65,39 @@ preview = sys.argv[3] == "--plan"
 names = ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
 rule, = (line for line in (source / names[0]).read_bytes().splitlines()
          if line.endswith(b"(docs/dieu-phoi.md)"))
+
+
+def active_lines(data):
+    """Các dòng chỉ dẫn ngoài ví dụ mã và comment, cùng phần đóng Markdown nếu thiếu."""
+    lines = set()
+    fence = b""
+    comment = False
+    for line in data.removeprefix(b"\xef\xbb\xbf").splitlines():
+        if fence:
+            close = line.lstrip(b" ").rstrip()
+            if (len(line) - len(line.lstrip(b" ")) <= 3 and len(close) >= len(fence)
+                    and not close.strip(fence[:1])):
+                fence = b""
+            continue
+        if not comment:
+            if re.match(rb"^(?: {4}| {0,3}\t)", line):
+                continue
+            match = re.match(rb"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+            if match and not (match[1].startswith(b"`") and b"`" in match[2]):
+                fence = match[1]
+                continue
+        if comment:
+            _, end, line = line.partition(b"-->")
+            if not end:
+                continue
+            comment = False
+        line = re.sub(rb"<!--.*?-->", b"", line)
+        line, start, _ = line.partition(b"<!--")
+        comment = bool(start)
+        lines.add(line.strip())
+    return lines, fence or (b"-->" if comment else b"")
+
+
 pending = []
 instructions = {target / name for name in names}
 shared = (target / "AGENTS.md").resolve()
@@ -77,9 +110,7 @@ for name in names:
     with path.open("rb") as file:
         info = os.fstat(file.fileno())
         data = file.read()
-    # Bỏ ví dụ trong khối mã và comment khi tìm luật hoặc dòng import đang dùng.
-    active = re.sub(rb"(?ms)^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*\r?$|<!--.*?-->", b"", data.removeprefix(b"\xef\xbb\xbf"))
-    lines = {line.strip() for line in active.splitlines()}
+    lines, closing = active_lines(data)
     if rule in lines or (path.resolve() != shared and lines.intersection({b"@AGENTS.md", b"@./AGENTS.md"})):
         continue
     if path.is_symlink() or info.st_nlink > 1:
@@ -91,9 +122,10 @@ for name in names:
     except UnicodeDecodeError:
         sys.exit(f"cần tệp chỉ dẫn dạng văn bản UTF-8: {path}")
     newline = b"\r\n" if b"\r\n" in data else b"\n"
-    pending.append((path, newline, info))
+    addition = (newline + closing if closing else b"") + newline * 2 + rule + newline
+    pending.append((path, addition, info))
 
-for path, newline, info in pending:
+for path, addition, info in pending:
     print(f"bổ sung luật điều phối: {path.name}")
     if not preview:
         with path.open("r+b") as file:
@@ -104,7 +136,7 @@ for path, newline, info in pending:
                     or current.st_size != info.st_size or current.st_mtime_ns != info.st_mtime_ns):
                 sys.exit(f"tệp vừa thay đổi, chạy lại installer: {path}")
             file.seek(0, os.SEEK_END)
-            file.write(newline * 2 + rule + newline)
+            file.write(addition)
 PYROUTE
 for f in "${files[@]}"; do
   if [ -e "$dst/$f" ] || [ -L "$dst/$f" ]; then echo "đã có      : $f"; continue; fi
