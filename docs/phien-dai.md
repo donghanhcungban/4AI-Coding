@@ -1,0 +1,43 @@
+# Chạy một tác vụ đến khi xong trong cùng phiên
+
+Trong phiên tương tác của Codex hoặc Claude Code có hỗ trợ Goals, đặt một mục tiêu kiểm được. Có thể dùng lệnh sau cho một lỗi trong installer.
+
+```text
+/goal Sửa lỗi cài vào đường dẫn có khoảng trắng. Hoàn tất khi cài mới và cài lại đều qua ca tái hiện, giữ tệp người dùng và bash scripts/gate.sh trả 0.
+```
+
+Agent có thể sửa, kiểm và tiếp tục trong cùng luồng hội thoại. Chỉ kết luận hoàn tất khi có bằng chứng cho từng tiêu chí. Khi gặp giới hạn ngân sách, thiếu quyền hoặc cần quyết định về phạm vi, ghi kết quả gần nhất và phần còn vướng. [Codex Goals](https://developers.openai.com/cookbook/examples/codex/using_goals_in_codex) · [Claude Code Goals](https://code.claude.com/docs/en/goal)
+
+## Giữ phần đầu prompt ổn định
+
+- Chọn model và bộ công cụ cần cho tác vụ ngay từ đầu. Codex đọc hướng dẫn chung ở `AGENTS.md`. Claude Code đọc cùng nội dung qua `CLAUDE.md`. Đưa yêu cầu mới, SHA, giờ chạy và kết quả công cụ vào cuối hội thoại. Khi tự dựng request API, giữ cả nội dung lẫn thứ tự chỉ dẫn và định nghĩa tool nhất quán. Nhà cung cấp so khớp chính xác phần đầu đủ dài theo model. [OpenAI Prompt Caching](https://developers.openai.com/api/docs/guides/prompt-caching) · [Claude Code Prompt Caching](https://code.claude.com/docs/en/prompt-caching)
+- Dùng lại kết quả đã kiểm khi đầu vào còn hiệu lực. Với lỗi CI, lấy tên job, đoạn lỗi đầu tiên và mã thoát. Chỉ mở thêm log hoặc tệp khi cần chẩn đoán. Việc này giảm cả dữ liệu mới đi vào context lẫn phần phải gửi lại ở lượt sau.
+- Khi context gần đầy, cập nhật vài dòng trong `PROGRESS.md` tại một mốc công việc. Ghi tiêu chí còn thiếu, nhánh/SHA và thay đổi chưa commit, phép kiểm gần nhất, bước kế. Để runtime tự nén khi cần. Sau nén, đối chiếu ghi chú với `git status`, diff và trạng thái CI rồi tiếp tục. Nếu CLI bị ngắt, chọn đúng phiên bằng `codex resume <session-id>` hoặc `claude --resume <session-id>`. Cache có thể phải ghi lại sau khi nén hoặc sau một khoảng nghỉ. [Codex CLI](https://developers.openai.com/codex/cli/reference/) · [Claude Code sessions](https://code.claude.com/docs/en/sessions)
+
+## Chọn thời hạn theo khoảng nghỉ
+
+TTL là thời gian một mục cache có thể phục vụ lượt sau. Một phiên kéo dài cả ngày vẫn có thể dùng TTL ngắn nếu các lượt nối tiếp đủ gần. Khi tác vụ thường chờ CI hoặc review lâu, thử TTL dài trên cùng loại công việc và so cả phí ghi cache. Giữ cấu hình mặc định của dự án cho tới khi có số đo.
+
+- **Claude Code** tự quản lý cache. Từ v2.1.242, với model và nhà cung cấp hỗ trợ, có thể thử riêng cho hội thoại chính bằng `CLAUDE_CODE_PROMPT_CACHE_TTL=1h claude`. Nếu tự gọi Messages API, dùng `cache_control` ở cấp request cho hội thoại nối tiếp, hoặc đặt breakpoint sau phần chung. [Claude Code TTL](https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself) · [Claude API](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
+- **OpenAI Responses API** tự tái sử dụng prefix đủ điều kiện. Khi ứng dụng tự tạo request, kiểm tra tùy chọn của model. Các model mới có thể hỗ trợ `prompt_cache_options.ttl`, một số model trước đó dùng `prompt_cache_retention`. Các trường này thuộc request API. Codex quản lý request của CLI. [OpenAI Prompt Caching](https://developers.openai.com/api/docs/guides/prompt-caching)
+
+## Đo trên công việc đã hoàn tất
+
+So các lần chạy có cùng model, công cụ, đầu vào và tiêu chí đạt. Tách lượt đầu, các lượt liên tiếp và lượt sau khi nghỉ hoặc nén. Cộng số token đọc từ cache rồi chia cho tổng input của các request để tính tỷ lệ đọc cache cho cả phiên.
+
+| Nguồn | Token đọc từ cache | Tổng input |
+|---|---|---|
+| OpenAI Responses, trong `usage` | `input_tokens_details.cached_tokens` | `input_tokens` đã gồm phần cache |
+| Claude Messages, trong `usage` | `cache_read_input_tokens` | `input_tokens + cache_creation_input_tokens + cache_read_input_tokens` |
+
+Với Codex CLI, `codex exec --json` trả số đếm ở sự kiện `turn.completed`, gồm `usage.cached_input_tokens`. Với Claude Code, xem `/usage`. Từ v2.1.251, dòng **Prompt cache (main)** hiển thị tỷ lệ đọc cache của hội thoại chính. Ghi thêm token đầu ra, phí đọc/ghi, thời gian và kết quả kiểm. Token đọc từ cache vẫn chiếm chỗ trong cửa sổ ngữ cảnh. Tỷ lệ đọc cache cao tự nó chưa cho biết chi phí của cả tác vụ. [Codex JSONL](https://developers.openai.com/codex/noninteractive/) · [Claude Code usage](https://code.claude.com/docs/en/costs) · [OpenAI usage](https://developers.openai.com/api/docs/guides/prompt-caching)
+
+Khi đo một tác vụ thật bằng Codex CLI, đoạn Bash sau giữ lại ID phiên và số đếm cho từng lượt. Đặt `TASK` thành yêu cầu cần thực hiện trước khi chạy.
+
+```bash
+set -o pipefail
+codex exec --json "${TASK:?Cần đặt nhiệm vụ trong TASK}" |
+  jq -c 'select(.type == "thread.started" or .type == "turn.completed")
+         | if .type == "thread.started" then {thread_id}
+           else (.usage | {input_tokens, cached_input_tokens, output_tokens}) end'
+```

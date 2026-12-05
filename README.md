@@ -15,6 +15,8 @@ bash Base-AI-Coding/scripts/install.sh /đường/dẫn/dự-án --plan
 
 Bỏ `--plan` để cài. Điền lệnh test và lint của dự án vào `project_checks` trong `scripts/gate.sh`. Xem [cách tích hợp hook, chạy cổng kiểm và bật ruleset](docs/cai-dat.md).
 
+Để chạy một tác vụ qua nhiều lượt trong cùng phiên, xem [mẫu `/goal`, cách giữ prompt cache và đo token](docs/phien-dai.md).
+
 ## Kiểm tra repo nguồn
 
 ```bash

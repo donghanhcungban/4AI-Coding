@@ -47,4 +47,6 @@ Sau khi gộp, chạy `bash scripts/gate.sh config` và xem các cảnh báo đ�
 
 ## Nâng cấp từ bản cũ
 
+Để dùng [quy trình phiên dài](phien-dai.md) với dự án đã cài, chạy lại installer để nhận tài liệu mới, rồi gộp hai dòng về phiên dài và ngữ cảnh từ `AGENTS.md` nguồn vào luật hiện có.
+
 Installer giữ cấu hình và dữ liệu hiện có. Gộp hướng dẫn và gate mới, giữ lệnh dự án trong `project_checks`. Đối chiếu quyền Claude Code nếu cấu hình cũ có `permissions.allow` cho Bash hoặc sửa tệp. Gỡ đăng ký `SessionStart`, `PreCompact`, `PostCompact` và `SubagentStop` do Baseline cũ thêm trước khi dọn script tương ứng. Chuyển ghi chú cần giữ từ checkpoint hoặc sổ nợ cũ vào `PROGRESS.md` hoặc issue và giữ `.baseline-state/` ngoài Git.
