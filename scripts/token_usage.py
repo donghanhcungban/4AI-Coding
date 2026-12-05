@@ -65,25 +65,25 @@ def read_usage(stream, client, show_reply=print):
 
 
 def record(args):
-    if args.path.exists():
+    if args.path.exists() or args.path.is_symlink():
         raise ValueError("tệp kết quả đã tồn tại, chọn tên mới")
     if args.client == "codex":
         cmd = ["codex", "exec", "--json", "--model", args.model, "-"]
     else:
         cmd = ["claude", "-p", "--output-format", "json", "--model", args.model]
-    started = time.monotonic()
-    with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) as proc:
-        try:
-            sample = read_usage(proc.stdout, args.client)
-        finally:
-            proc.stdout.close()
-        if proc.wait() != 0:
-            raise ValueError("CLI kết thúc với lỗi")
-    sample.update(
-        client=args.client, model=args.model, elapsed_seconds=round(time.monotonic() - started, 3)
-    )
     args.path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", dir=args.path.parent, encoding="utf-8") as temp:
+        started = time.monotonic()
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) as proc:
+            try:
+                sample = read_usage(proc.stdout, args.client)
+            finally:
+                proc.stdout.close()
+            if proc.wait() != 0:
+                raise ValueError("CLI kết thúc với lỗi")
+        sample.update(
+            client=args.client, model=args.model, elapsed_seconds=round(time.monotonic() - started, 3)
+        )
         json.dump(sample, temp, indent=2)
         temp.write("\n")
         temp.flush()

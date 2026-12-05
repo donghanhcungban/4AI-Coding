@@ -64,11 +64,28 @@ config_checks() {
     [ "$(wc -c < PROGRESS.md)" -le 8192 ] || bad "PROGRESS.md > 8 KB"
   fi
   step "config: tệp được nhắc trong AGENTS.md/CLAUDE.md phải tồn tại"
-  # Bỏ chỗ giữ chỗ (<…>) và hậu tố :dòng.
-  # shellcheck disable=SC2016
-  for ref in $(grep -ohE '`(docs|scripts|\.claude|\.github)/[^`*< ]+`' AGENTS.md CLAUDE.md | tr -d '`' | sed -E 's/:[0-9]+$//' | sort -u); do
-    [ -e "$ref" ] || bad "tham chiếu chết: $ref"
-  done
+  python3 - <<'PYREF' || bad "hướng dẫn hoặc tham chiếu không hợp lệ"
+from pathlib import Path
+import re
+import sys
+
+prefix = r"(?:docs|scripts|\.claude|\.codex|\.github)/"
+references = re.compile(r"`(" + prefix + r"[^\s`*<]+)`|\]\((" + prefix + r"[^)#\s]+)(?:#[^)]*)?\)")
+ok = True
+for name in ("AGENTS.md", "CLAUDE.md"):
+    try:
+        content = Path(name).read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        print(error, file=sys.stderr)
+        ok = False
+        continue
+    for code, link in references.findall(content):
+        path = re.sub(r":\d+$", "", code) if code else link
+        if not Path(path).exists():
+            print(f"tham chiếu chết: {path}", file=sys.stderr)
+            ok = False
+raise SystemExit(0 if ok else 1)
+PYREF
 }
 
 test_checks() {
@@ -95,7 +112,7 @@ lint_checks() {
   done
   [ ${#targets[@]} -gt 0 ] || { echo "(không có file Python của Baseline)"; return; }
   if command -v ruff >/dev/null 2>&1; then
-    ruff check --output-format concise "${targets[@]}" || bad "ruff đỏ"
+    ruff check --isolated --output-format concise "${targets[@]}" || bad "ruff đỏ"
   elif [ -n "${CI:-}" ]; then
     bad "CI thiếu ruff (job lint phải chạy: pip install -r .github/lint/requirements.txt)"
   else

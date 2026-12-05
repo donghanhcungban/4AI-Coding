@@ -115,6 +115,11 @@ class TokenUsage(unittest.TestCase):
                     text=True,
                 )
 
+            log.parent.write_text("occupied")
+            invalid = run(0)
+            self.assertNotEqual(invalid.returncode, 0)
+            self.assertEqual(invalid.stdout, "")
+            log.parent.unlink()
             self.assertNotEqual(run(2).returncode, 0)
             self.assertFalse(log.exists())
             success = run(0)

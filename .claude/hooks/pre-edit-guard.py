@@ -17,7 +17,8 @@ import sys
 SECRET = ["*/.env", "*/.env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*/secrets/*", "*/.npmrc", "*/.pypirc",
           "*/.netrc", "*/.envrc", "*id_rsa*", "*id_ed25519*"]
 GATE = [".github/workflows/*", ".github/rulesets/*", ".github/dependabot.yml", ".claude/settings*.json",
-        ".claude/hooks/*", "ruff.toml", "pyproject.toml", "tox.ini", "setup.cfg", ".coveragerc", ".eslintrc*",
+        ".claude/hooks/*", ".codex/hooks.json", "scripts/gate.sh", "scripts/check_claude_hooks.py",
+        ".github/lint/requirements.txt", "ruff.toml", "pyproject.toml", "tox.ini", "setup.cfg", ".coveragerc", ".eslintrc*",
         "eslint.config.*", "tsconfig*.json", "biome.json", ".pre-commit-config.yaml", "jest.config.*",
         "vitest.config.*", "pytest.ini", "git-hooks/*"]
 MIGRATION = re.compile(r"(^|/)(migrations?|db/migrate|alembic/versions)/")
@@ -28,8 +29,6 @@ ASSERT = re.compile(r"\bassert\w*\b|\bexpect\(|\.should\b|\bt\.(Error|Fatal)")
 
 
 def decide(kind, reason):
-    if kind == "ask" and os.environ.get("BASELINE_EDIT_GUARD_ASK") != "1":
-        sys.exit(0)  # lớp hỏi TẮT mặc định (quyết định người dùng 2026-11-28); deny bí mật vẫn luôn chạy
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": kind,
                                              "permissionDecisionReason": reason}}, ensure_ascii=False))
     sys.exit(0)
@@ -41,21 +40,18 @@ def rel(path, root):
     return (os.path.relpath(p, r) if p.startswith(r + os.sep) else p).replace(os.sep, "/")
 
 
-def old_text(abs_path):
-    try:
-        return open(abs_path, encoding="utf-8", errors="replace").read()
-    except OSError:
-        return None
-
-
-def changes(ti, existing):
+def changes(ti, abs_path):
     """Cặp (cũ, mới) của mọi kiểu sửa: Edit (old/new_string), MultiEdit (edits[]), Write (cả file)."""
     if isinstance(ti.get("edits"), list):
         return [(str(e.get("old_string") or ""), str(e.get("new_string") or "")) for e in ti["edits"] if isinstance(e, dict)]
     if "old_string" in ti or "new_string" in ti:
         return [(str(ti.get("old_string") or ""), str(ti.get("new_string") or ""))]
     if "content" in ti:
-        return [(existing, str(ti.get("content") or ""))]
+        try:
+            with open(abs_path, encoding="utf-8", errors="replace") as original:
+                return [(original.read(), str(ti.get("content") or ""))]
+        except OSError:
+            return []
     return []
 
 
@@ -74,16 +70,17 @@ def main():
     is_sample = re.search(r"\.(example|sample|template|dist)$", r) is not None
     if not is_sample and any(fnmatch.fnmatch(full, pat) or fnmatch.fnmatch(r, pat) for pat in SECRET):
         decide("deny", "File bí mật: không ghi key/token/mật khẩu bằng công cụ sửa file. Dùng biến môi trường hoặc kho bí mật.")
+    if os.environ.get("BASELINE_EDIT_GUARD_ASK") != "1":
+        return
     if any(fnmatch.fnmatch(r, pat) or fnmatch.fnmatch(os.path.basename(r), pat) for pat in GATE):
         decide("ask", f"{r} là cấu hình cổng/CI/quyền/hook. Đừng nới cấu hình để làm cổng xanh — nêu lý do trong commit/PR.")
     abs_path = os.path.join(root, r)
-    existing = old_text(abs_path)
-    if existing is None:
+    if not os.path.isfile(abs_path):
         return
     if MIGRATION.search(r):
         decide("ask", f"{r} là migration đã tồn tại. Migration đã áp không được sửa — hãy tạo migration mới.")
     if TESTFILE.search(r):
-        for old, new in changes(ti, existing):
+        for old, new in changes(ti, abs_path):
             if len(WEAKEN.findall(new)) > len(WEAKEN.findall(old)):
                 decide("ask", f"Sửa {r} thêm skip/xfail/only. Không làm yếu bài kiểm để cổng xanh — sửa nguyên nhân gốc.")
             if len(ASSERT.findall(old)) > len(ASSERT.findall(new)):

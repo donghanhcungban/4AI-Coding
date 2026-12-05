@@ -33,7 +33,7 @@ Khi cả ba check đã xanh trên một PR, xem ruleset hiện có bằng `gh ap
 gh api --method POST "repos/$repo/rulesets" --input .github/rulesets/main.json
 ```
 
-Với repo đã có ruleset, gộp các check còn thiếu vào ruleset hiện có và giữ các yêu cầu review của dự án. Repo riêng cần gói GitHub hỗ trợ ruleset. Bản mẫu cho phép squash khi các check đạt mà không bắt buộc cập nhật nhánh PR sau mỗi lần `main` đổi.
+Với repo đã có ruleset, gộp các check còn thiếu vào ruleset hiện có và giữ các yêu cầu review của dự án. Repo riêng cần gói GitHub hỗ trợ ruleset. Bản mẫu yêu cầu giải quyết các luồng review đang mở và cho phép squash khi các check đạt mà không bắt buộc cập nhật nhánh PR sau mỗi lần `main` đổi.
 
 [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) · [REST repositories](https://docs.github.com/en/rest/repos/repos#update-a-repository) · [REST rulesets](https://docs.github.com/en/rest/repos/rules#create-a-repository-ruleset) · [Gitleaks và khoảng commit](https://github.com/gitleaks/gitleaks#git)
 
@@ -47,6 +47,6 @@ Sau khi gộp, chạy `bash scripts/gate.sh config` và xem các cảnh báo đ�
 
 ## Nâng cấp từ bản cũ
 
-Để dùng [quy trình phiên dài](phien-dai.md) với dự án đã cài, chạy lại installer để nhận tài liệu mới, rồi gộp hai dòng về phiên dài và ngữ cảnh từ `AGENTS.md` nguồn vào luật hiện có.
+Để dùng [quy trình phiên dài](phien-dai.md) với dự án đã cài, chạy lại installer để nhận tài liệu mới, rồi gộp hướng dẫn về phiên dài và ngữ cảnh từ `AGENTS.md` nguồn vào luật hiện có.
 
 Installer giữ cấu hình và dữ liệu hiện có. Gộp hướng dẫn và gate mới, giữ lệnh dự án trong `project_checks`. Đối chiếu quyền Claude Code nếu cấu hình cũ có `permissions.allow` cho Bash hoặc sửa tệp. Gỡ đăng ký `SessionStart`, `PreCompact`, `PostCompact` và `SubagentStop` do Baseline cũ thêm trước khi dọn script tương ứng. Chuyển ghi chú cần giữ từ checkpoint hoặc sổ nợ cũ vào `PROGRESS.md` hoặc issue và giữ `.baseline-state/` ngoài Git.
