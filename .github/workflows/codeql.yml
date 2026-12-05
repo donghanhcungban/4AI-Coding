@@ -4,6 +4,9 @@ name: CodeQL
 on:
   push:
     branches: [main]
+    paths:
+      - "**.py"
+      - .github/workflows/codeql.yml
   pull_request:
     paths:
       - "**.py"
@@ -13,6 +16,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   analyze:

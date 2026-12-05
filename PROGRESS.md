@@ -1,6 +1,6 @@
 # Bàn giao
 
-- Tinh gọn bộ nền từ `37a54e0`. Hướng dẫn chung, guard Claude/Codex, Git hooks và các check bắt buộc của GitHub vẫn là phần cốt lõi.
-- Bàn giao phiên qua ghi chú ngắn. CI chạy một lần cổng kiểm dùng chung. Installer yêu cầu điền lệnh kiểm dự án trước khi cổng xanh.
-- `CI=1 bash scripts/gate.sh` với Ruff 0.17.6 đã qua 75 test, mã thoát 0.
-- Việc tiếp theo: duyệt PR theo [quy trình merge](docs/git-merge.md).
+- Tối ưu GitHub Actions từ `dd5e827`. Lượt PR #37 chạy `quality` 24 giây, Gitleaks 4 giây và CodeQL 52 giây.
+- Hủy lượt kiểm toàn snapshot khi có lượt mới hơn. Gitleaks quét commit mới theo PR/push, có quét toàn bộ định kỳ hoặc theo yêu cầu. Installer mang cấu hình mới sang dự án đích.
+- API cập nhật cách merge trả HTTP 403 với token tích hợp hiện tại. Ruleset GitHub vẫn thực thi squash và ba check bắt buộc.
+- Xem [cách áp dụng cấu hình GitHub](docs/cai-dat.md#github-actions-và-ruleset).
