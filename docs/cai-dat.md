@@ -1,6 +1,6 @@
 # Cài đặt
 
-Yêu cầu Bash, Git và Python 3.10 trở lên. Từ checkout Base-AI-Coding, chạy `bash scripts/install.sh <dự-án> --plan` để xem trước. Bỏ `--plan` để cài. Installer giữ các tệp đích đã có và báo khi gặp thư mục đích là liên kết tượng trưng.
+Yêu cầu Bash, Git và Python 3.10 trở lên. Từ checkout Base-AI-Coding, chạy `bash scripts/install.sh <dự-án> --plan` để xem trước. Bỏ `--plan` để cài. Installer chép tệp thiếu và bổ sung luật điều phối vào chỉ dẫn hiện có. Chế độ `--plan` liệt kê các tệp sẽ nhận luật.
 
 1. Thay phần mẫu trong `project_checks` ở `scripts/gate.sh` bằng lệnh kiểm thật của dự án. Cài Ruff bằng `python3 -m pip install -r .github/lint/requirements.txt`, rồi chạy `bash scripts/gate.sh`.
 2. Tích hợp hook theo hướng dẫn dưới đây. Nếu đã có `.gitignore`, thêm các mẫu cần cho bí mật và trạng thái cục bộ. Chỉ commit `.env.example` với giá trị mẫu.
@@ -47,8 +47,8 @@ Sau khi gộp, chạy `bash scripts/gate.sh config` và xem các cảnh báo đ�
 
 ## Nâng cấp từ bản cũ
 
-Để dùng [quy trình phiên dài](phien-dai.md) với dự án đã cài, chạy lại installer để nhận tài liệu mới, rồi gộp quy tắc điều phối model và thực thi hết kế hoạch từ `AGENTS.md` nguồn vào luật hiện có và đối chiếu `docs/phien-dai.md` với bản nguồn.
+Chạy lại `bash scripts/install.sh <dự-án>` từ bản Base-AI-Coding mới. Installer bổ sung luật [điều phối model](dieu-phoi.md) vào `AGENTS.md` của dự án. Claude và Gemini nhận cùng luật qua import sẵn có. Nếu tệp chỉ dẫn của chúng có nội dung riêng và chưa nhập `AGENTS.md`, installer thêm trực tiếp luật điều phối vào cuối tệp. Chạy lại cùng phiên bản chỉ thêm luật còn thiếu.
 
-Nếu dự án đã có `GEMINI.md`, gộp dòng `@./AGENTS.md` khi cần nạp luật chung cho Gemini CLI.
+Để cập nhật cả [quy trình phiên dài](phien-dai.md), đối chiếu các thay đổi khác trong `AGENTS.md` và `docs/phien-dai.md` với bản nguồn.
 
 Installer giữ cấu hình và dữ liệu hiện có. Gộp hướng dẫn và gate mới, giữ lệnh dự án trong `project_checks`. Đối chiếu quyền Claude Code nếu cấu hình cũ có `permissions.allow` cho Bash hoặc sửa tệp. Gỡ đăng ký `SessionStart`, `PreCompact`, `PostCompact` và `SubagentStop` do Baseline cũ thêm trước khi dọn script tương ứng. Chuyển ghi chú cần giữ từ checkpoint hoặc sổ nợ cũ vào `PROGRESS.md` hoặc issue và giữ `.baseline-state/` ngoài Git.

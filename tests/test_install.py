@@ -386,6 +386,54 @@ class Install(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(self.dst)), [".git"])
         self.assertFalse((Path(self.dst) / ".git/hooks/commit-msg").exists())
 
+    def test_routing_upgrade_preserves_custom_instructions_and_repeats_cleanly(self):
+        root = Path(self.dst)
+        original = {"AGENTS.md": b"# Existing project\r\nKeep my rules.",
+                    "CLAUDE.md": b"# Claude\n\n@./AGENTS.md\nA local rule.\n",
+                    "GEMINI.md": b"# Gemini\n    @AGENTS.md\n\n```md\n@AGENTS.md\n`````\n"}
+        for name, data in original.items():
+            (root / name).write_bytes(data)
+        rule, = (line for line in (Path(ROOT) / "AGENTS.md").read_bytes().splitlines()
+                 if line.endswith(b"(docs/dieu-phoi.md)"))
+        plan = sh(BASH, INSTALL, self.dst, "--plan")
+        self.assertEqual(plan.returncode, 0, plan.stderr)
+        self.assertIn("bổ sung luật điều phối: AGENTS.md", plan.stdout)
+        self.assertIn("bổ sung luật điều phối: GEMINI.md", plan.stdout)
+        for name, data in original.items():
+            self.assertEqual((root / name).read_bytes(), data)
+        for _ in range(2):
+            run = sh(BASH, INSTALL, self.dst)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual((root / "CLAUDE.md").read_bytes(), original["CLAUDE.md"])
+            for name, newline in (("AGENTS.md", b"\r\n"), ("GEMINI.md", b"\n")):
+                self.assertEqual((root / name).read_bytes(), original[name] + newline * 2 + rule + newline)
+        self.assertTrue((root / "docs/dieu-phoi.md").is_file())
+
+    def test_routing_upgrade_closes_unterminated_markdown_before_adding_rule(self):
+        root = Path(self.dst)
+        for name, opening in (("CLAUDE.md", b"~~~md"), ("GEMINI.md", b"<!--")):
+            (root / name).write_bytes(opening + b"\n@AGENTS.md")
+        for _ in range(2):
+            result = sh(BASH, INSTALL, self.dst)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        for name, closing in (("CLAUDE.md", b"~~~"), ("GEMINI.md", b"-->")):
+            content = (root / name).read_bytes()
+            self.assertIn(b"@AGENTS.md\n" + closing + b"\n\n- ", content)
+            self.assertEqual(content.count(b"(docs/dieu-phoi.md)"), 1)
+
+    def test_routing_upgrade_does_not_edit_external_links(self):
+        root = Path(self.dst)
+        external = root.parent / "personal.md"
+        external.write_bytes(b"personal rules\n")
+        (root / "CLAUDE.md").symlink_to(external)
+        (root / "AGENTS.md").write_bytes(b"my project")
+        for args in (("--plan",), ()):
+            result = sh(BASH, INSTALL, self.dst, *args)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(external.read_bytes(), b"personal rules\n")
+            self.assertEqual((root / "AGENTS.md").read_bytes(), b"my project")
+            self.assertFalse((root / "GEMINI.md").exists())
+
     def test_install_then_gate_green_and_idempotent(self):
         p = sh(BASH, INSTALL, self.dst)
         self.assertEqual(p.returncode, 0, p.stderr)
