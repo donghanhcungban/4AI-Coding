@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule: { interval: weekly }
     commit-message: { prefix: "ci" }
+    groups:
+      codeql-action:
+        patterns: ["github/codeql-action/*"]
   # Ruff ghim cho job lint; PR nâng cấp phải sửa lỗi lint mới (nếu có) trước khi merge.
   - package-ecosystem: pip
     directory: /.github/lint
