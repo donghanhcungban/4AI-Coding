@@ -2,7 +2,7 @@
 
 Bộ nền cho Claude Code và Codex của **Đồng Hành Cùng Bạn**. Hai công cụ dùng chung hướng dẫn, guard cho thao tác nhạy cảm và cổng kiểm chạy trên máy cục bộ lẫn GitHub Actions.
 
-Shared instructions, guard hooks, Git hooks and a CI quality gate for Claude Code and Codex.
+Codex, Claude Code và Gemini CLI dùng chung [luật chọn model cho kế hoạch, thực thi và tư vấn](docs/dieu-phoi.md). Hook công cụ AI được cấu hình cho Codex và Claude Code.
 
 ## Cài vào dự án
 

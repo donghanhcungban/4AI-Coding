@@ -18,12 +18,12 @@ if [ "$dst" = "$src" ]; then
 fi
 files=()
 while read -r -a group; do files+=("${group[@]}"); done <<'FILES'
-  AGENTS.md CLAUDE.md .gitattributes .gitignore
+  AGENTS.md CLAUDE.md GEMINI.md .gitattributes .gitignore
   .claude/settings.json .codex/hooks.json
   .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-mcp-guard.py .claude/hooks/codex-adapter.py
   git-hooks/commit-msg git-hooks/pre-push scripts/check_claude_hooks.py scripts/gate.sh scripts/token_usage.py
   .github/rulesets/main.json .github/workflows/ci.yml .github/workflows/pr-title.yml .github/workflows/secret-scan.yml .github/lint/requirements.txt
-  docs/cai-dat.md docs/git-merge.md docs/phien-dai.md
+  docs/cai-dat.md docs/git-merge.md docs/phien-dai.md docs/dieu-phoi.md
 FILES
 
 # Kiểm tra thư mục cha trước khi ghi, kể cả ở chế độ --plan.
