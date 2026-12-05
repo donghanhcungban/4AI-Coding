@@ -1,5 +1,5 @@
 # Bàn giao
 
-- Luật phiên dài dùng chung qua `AGENTS.md`. Hướng dẫn `/goal`, nén ngữ cảnh và đo cache nằm trong [tài liệu cho dự án đích](docs/phien-dai.md).
-- Riêng `AGENTS.md` giảm từ 277 token ở `e5fefa3` xuống 251 khi đếm bằng `o200k_base`.
-- Đã kiểm luồng cài và ca kiểm tự động. Phép đo thử bằng Codex CLI dừng ở HTTP 401 trước khi nhận số liệu token. Cần phiên CLI đã xác thực để đo tỷ lệ đọc cache thực tế.
+- Đã đo `AGENTS.md` bằng `o200k_base` qua ba bản Git, lần lượt 1.017, 277 và 251 token.
+- Đã lưu [bốn phiên kiểm tra cache cục bộ](benchmarks/prompt-cache.json) cùng [mã tái lập](benchmarks/prompt-cache.py). Mỗi phiên có 24 lượt và thay lịch sử bằng bản tóm tắt ở lượt 13.
+- [Hướng dẫn đo trên dự án đích](docs/phien-dai.md) dùng `scripts/token_usage.py`. Phép thử Codex CLI ở môi trường này trả HTTP 401 trước khi có usage. Chưa có mẫu thực tế từ Codex hoặc Claude Code.

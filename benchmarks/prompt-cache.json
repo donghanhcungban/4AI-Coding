@@ -1,0 +1,190 @@
+{
+  "date_utc": "2026-12-05",
+  "static_instruction_files": {
+    "tokenizer": "npm:tiktoken@1.0.22",
+    "encoding": "o200k_base",
+    "method": "Encode the complete UTF-8 contents returned by git show <revision>:<path>, separately for each file.",
+    "measurements": [
+      {
+        "revision": "37a54e0f1a7742f7039ef55d53d2167c3676e2a3",
+        "AGENTS.md": {
+          "bytes": 4014,
+          "tokens": 1017
+        },
+        "CLAUDE.md": {
+          "bytes": 327,
+          "tokens": 80
+        }
+      },
+      {
+        "revision": "e5fefa390defe5052c8dfebd0be4a644bdf3db33",
+        "AGENTS.md": {
+          "bytes": 1126,
+          "tokens": 277
+        },
+        "CLAUDE.md": {
+          "bytes": 26,
+          "tokens": 9
+        }
+      },
+      {
+        "revision": "58967ce4ad49d36916d2156228f9e921d69a6a9b",
+        "AGENTS.md": {
+          "bytes": 998,
+          "tokens": 251
+        },
+        "CLAUDE.md": {
+          "bytes": 26,
+          "tokens": 9
+        }
+      }
+    ]
+  },
+  "local_prefix_replay": {
+    "runtime": "https://github.com/ggml-org/llama.cpp/releases/tag/b13002",
+    "linux_x64_archive_sha256": "8d88cbbc5b1b9aa4071163146145c8099e3fb920c9b95dcb8c2efabc1f3a0bbf",
+    "model": "https://huggingface.co/Felladrin/gguf-Q8_0-SmolLM2-135M-Instruct/blob/5dc1a551aeb9e0dd4aab5de209c23e9ab2b1b53b/smollm2-135m-instruct-q8_0.gguf",
+    "model_sha256": "40f7094960b6ede829145d102ca79451b364b27d9d8694d4406e002024cff357",
+    "command": "python3 benchmarks/prompt-cache.py /path/to/llama-server /path/to/model.gguf",
+    "case": "24 immediate requests, same fixed public checklist, OK response enforced, scripted history summary at turn 13. Each session starts a new single-slot server.",
+    "instructions_revision": "58967ce4ad49d36916d2156228f9e921d69a6a9b",
+    "columns": [
+      "input",
+      "cached_input",
+      "evaluated_input",
+      "output"
+    ],
+    "sessions": [
+      {
+        "marker_position": "front",
+        "turns": [
+          [561, 0, 561, 2],
+          [577, 5, 572, 2],
+          [592, 5, 587, 2],
+          [607, 5, 602, 2],
+          [624, 5, 619, 2],
+          [639, 5, 634, 2],
+          [654, 5, 649, 2],
+          [670, 5, 665, 2],
+          [685, 5, 680, 2],
+          [700, 4, 696, 2],
+          [716, 5, 711, 2],
+          [733, 5, 728, 2],
+          [574, 5, 569, 2],
+          [590, 5, 585, 2],
+          [605, 5, 600, 2],
+          [620, 5, 615, 2],
+          [637, 5, 632, 2],
+          [652, 5, 647, 2],
+          [667, 5, 662, 2],
+          [683, 4, 679, 2],
+          [698, 5, 693, 2],
+          [713, 5, 708, 2],
+          [729, 5, 724, 2],
+          [746, 5, 741, 2]
+        ],
+        "totals": [15672, 113, 15559, 48]
+      },
+      {
+        "marker_position": "end",
+        "turns": [
+          [561, 0, 561, 2],
+          [577, 551, 26, 2],
+          [592, 567, 25, 2],
+          [607, 582, 25, 2],
+          [624, 597, 27, 2],
+          [639, 614, 25, 2],
+          [654, 629, 25, 2],
+          [670, 644, 26, 2],
+          [685, 660, 25, 2],
+          [700, 675, 25, 2],
+          [716, 690, 26, 2],
+          [733, 706, 27, 2],
+          [574, 541, 33, 2],
+          [590, 564, 26, 2],
+          [605, 580, 25, 2],
+          [620, 595, 25, 2],
+          [637, 610, 27, 2],
+          [652, 627, 25, 2],
+          [667, 642, 25, 2],
+          [683, 657, 26, 2],
+          [698, 673, 25, 2],
+          [713, 688, 25, 2],
+          [729, 703, 26, 2],
+          [746, 719, 27, 2]
+        ],
+        "totals": [15672, 14514, 1158, 48]
+      },
+      {
+        "marker_position": "end",
+        "turns": [
+          [561, 0, 561, 2],
+          [577, 551, 26, 2],
+          [592, 567, 25, 2],
+          [607, 582, 25, 2],
+          [624, 597, 27, 2],
+          [639, 614, 25, 2],
+          [654, 629, 25, 2],
+          [670, 644, 26, 2],
+          [685, 660, 25, 2],
+          [700, 675, 25, 2],
+          [716, 690, 26, 2],
+          [733, 706, 27, 2],
+          [574, 541, 33, 2],
+          [590, 564, 26, 2],
+          [605, 580, 25, 2],
+          [620, 595, 25, 2],
+          [637, 610, 27, 2],
+          [652, 627, 25, 2],
+          [667, 642, 25, 2],
+          [683, 657, 26, 2],
+          [698, 673, 25, 2],
+          [713, 688, 25, 2],
+          [729, 703, 26, 2],
+          [746, 719, 27, 2]
+        ],
+        "totals": [15672, 14514, 1158, 48]
+      },
+      {
+        "marker_position": "front",
+        "turns": [
+          [561, 0, 561, 2],
+          [577, 5, 572, 2],
+          [592, 5, 587, 2],
+          [607, 5, 602, 2],
+          [624, 5, 619, 2],
+          [639, 5, 634, 2],
+          [654, 5, 649, 2],
+          [670, 5, 665, 2],
+          [685, 5, 680, 2],
+          [700, 4, 696, 2],
+          [716, 5, 711, 2],
+          [733, 5, 728, 2],
+          [574, 5, 569, 2],
+          [590, 5, 585, 2],
+          [605, 5, 600, 2],
+          [620, 5, 615, 2],
+          [637, 5, 632, 2],
+          [652, 5, 647, 2],
+          [667, 5, 662, 2],
+          [683, 4, 679, 2],
+          [698, 5, 693, 2],
+          [713, 5, 708, 2],
+          [729, 5, 724, 2],
+          [746, 5, 741, 2]
+        ],
+        "totals": [15672, 113, 15559, 48]
+      }
+    ]
+  },
+  "hosted_sessions": {
+    "codex": {
+      "completed_samples": 0,
+      "cause": "HTTP 401 before token usage"
+    },
+    "claude": {
+      "completed_samples": 0,
+      "cause": "CLI unavailable"
+    }
+  }
+}

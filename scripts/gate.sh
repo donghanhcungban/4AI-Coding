@@ -15,9 +15,9 @@ bad() { echo "✗ $*" >&2; fail=1; }
 BASELINE_MARK="baseline-file: base-ai-coding"
 is_baseline() { [ -f "$1" ] && grep -qxF "# $BASELINE_MARK" "$1"; }  # đúng nguyên dòng, không phải chuỗi con
 BASELINE_SH=(.claude/hooks/*.sh scripts/gate.sh scripts/install.sh git-hooks/*)
-BASELINE_PY=(.claude/hooks/*.py scripts/check_claude_hooks.py)
+BASELINE_PY=(.claude/hooks/*.py scripts/check_claude_hooks.py scripts/token_usage.py)
 # Test của Baseline (không chép sang dự án đích; tests/ của dự án đích chạy trong project_checks).
-BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py tests/test_agent_hooks.py tests/test_codex_adapter.py)
+BASELINE_TESTS=(tests/test_guard.py tests/test_edit_guard.py tests/test_commit_msg.py tests/test_install.py tests/test_agent_hooks.py tests/test_codex_adapter.py tests/test_token_usage.py)
 # Fail-closed: mặc định luật CHẶT (mọi file Baseline có dòng đánh dấu). Chỉ dự án đích mới
 # được nới, và chỉ khi có file .baseline-installed do install.sh ghi — xoá dòng đánh dấu không tắt được kiểm.
 BASELINE_SOURCE=1
