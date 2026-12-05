@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # baseline-file: base-ai-coding
-# Cài Base-AI-Coding vào một dự án: chép-nếu-chưa-có, không ghi đè. Dùng: install.sh <dự-án> [--plan]
+# Cài Base-AI-Coding vào một dự án: chép tệp thiếu và bổ sung luật điều phối. Dùng: install.sh <dự-án> [--plan]
 set -euo pipefail
 src="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd -P)"
 if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || { [ "$#" -eq 2 ] && [ "$2" != "--plan" ]; }; then
@@ -48,8 +48,66 @@ if [ -e "$dst/$checker" ] || [ -L "$dst/$checker" ]; then
     echo "⚠ $checker đã có nội dung khác. Đối chiếu và tích hợp trình kiểm tra trước khi chạy gate config." >&2
   fi
 fi
+# Cập nhật đúng một luật ở các tệp chỉ dẫn đã có. Tệp chưa có sẽ được chép bên dưới.
+python3 - "$src" "$dst" "$plan" <<'PYROUTE'
+import os
+import re
+import sys
+from pathlib import Path
+
+try:
+    from fcntl import flock, LOCK_EX
+except ImportError:  # Python trên Windows không có fcntl.
+    flock = None
+
+source, target = map(Path, sys.argv[1:3])
+preview = sys.argv[3] == "--plan"
+names = ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
+rule, = (line for line in (source / names[0]).read_bytes().splitlines()
+         if line.endswith(b"(docs/dieu-phoi.md)"))
+pending = []
+instructions = {target / name for name in names}
+shared = (target / "AGENTS.md").resolve()
+for name in names:
+    path = target / name
+    if not path.exists():
+        continue
+    if path.is_symlink() and path.resolve() in instructions:
+        continue  # Tệp chỉ dẫn thực trong cùng bộ ba được xử lý ở lượt riêng.
+    with path.open("rb") as file:
+        info = os.fstat(file.fileno())
+        data = file.read()
+    # Bỏ ví dụ trong khối mã và comment khi tìm luật hoặc dòng import đang dùng.
+    active = re.sub(rb"(?ms)^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*\r?$|<!--.*?-->", b"", data.removeprefix(b"\xef\xbb\xbf"))
+    lines = {line.strip() for line in active.splitlines()}
+    if rule in lines or (path.resolve() != shared and lines.intersection({b"@AGENTS.md", b"@./AGENTS.md"})):
+        continue
+    if path.is_symlink() or info.st_nlink > 1:
+        sys.exit(f"không thể bổ sung điều phối qua tệp liên kết: {path}")
+    if b"\0" in data:
+        sys.exit(f"cần tệp chỉ dẫn dạng văn bản UTF-8: {path}")
+    try:
+        data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        sys.exit(f"cần tệp chỉ dẫn dạng văn bản UTF-8: {path}")
+    newline = b"\r\n" if b"\r\n" in data else b"\n"
+    pending.append((path, newline, info))
+
+for path, newline, info in pending:
+    print(f"bổ sung luật điều phối: {path.name}")
+    if not preview:
+        with path.open("r+b") as file:
+            if flock:
+                flock(file, LOCK_EX)
+            current = os.fstat(file.fileno())
+            if (not os.path.samestat(info, current) or current.st_nlink != 1
+                    or current.st_size != info.st_size or current.st_mtime_ns != info.st_mtime_ns):
+                sys.exit(f"tệp vừa thay đổi, chạy lại installer: {path}")
+            file.seek(0, os.SEEK_END)
+            file.write(newline * 2 + rule + newline)
+PYROUTE
 for f in "${files[@]}"; do
-  if [ -e "$dst/$f" ] || [ -L "$dst/$f" ]; then echo "giữ nguyên : $f"; continue; fi
+  if [ -e "$dst/$f" ] || [ -L "$dst/$f" ]; then echo "đã có      : $f"; continue; fi
   echo "chép       : $f"
   [ "$plan" = "--plan" ] && continue
   if [[ "$f" == */* && ! -d "$dst/${f%/*}" ]]; then

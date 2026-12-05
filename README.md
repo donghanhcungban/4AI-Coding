@@ -13,7 +13,7 @@ git clone https://github.com/donghanhcungban/Base-AI-Coding.git
 bash Base-AI-Coding/scripts/install.sh /đường/dẫn/dự-án --plan
 ```
 
-Bỏ `--plan` để cài. Điền lệnh test và lint của dự án vào `project_checks` trong `scripts/gate.sh`. Xem [cách tích hợp hook, chạy cổng kiểm và bật ruleset](docs/cai-dat.md).
+Bỏ `--plan` để cài hoặc bổ sung luật điều phối vào dự án đã có chỉ dẫn riêng. Điền lệnh test và lint của dự án vào `project_checks` trong `scripts/gate.sh`. Xem [cách tích hợp hook, chạy cổng kiểm và bật ruleset](docs/cai-dat.md).
 
 Để chạy một tác vụ qua nhiều lượt trong cùng phiên, xem [mẫu `/goal`, cách giữ prompt cache và đo token](docs/phien-dai.md).
 
