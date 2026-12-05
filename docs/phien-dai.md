@@ -32,12 +32,24 @@ So các lần chạy có cùng model, công cụ, đầu vào và tiêu chí đ�
 
 Với Codex CLI, `codex exec --json` trả số đếm ở sự kiện `turn.completed`, gồm `usage.cached_input_tokens`. Với Claude Code, xem `/usage`. Từ v2.1.251, dòng **Prompt cache (main)** hiển thị tỷ lệ đọc cache của hội thoại chính. Ghi thêm token đầu ra, phí đọc/ghi, thời gian và kết quả kiểm. Token đọc từ cache vẫn chiếm chỗ trong cửa sổ ngữ cảnh. Tỷ lệ đọc cache cao tự nó chưa cho biết chi phí của cả tác vụ. [Codex JSONL](https://developers.openai.com/codex/noninteractive/) · [Claude Code usage](https://code.claude.com/docs/en/costs) · [OpenAI usage](https://developers.openai.com/api/docs/guides/prompt-caching)
 
-Khi đo một tác vụ thật bằng Codex CLI, đoạn Bash sau giữ lại ID phiên và số đếm cho từng lượt. Đặt `TASK` thành yêu cầu cần thực hiện trước khi chạy.
+### Ghi số liệu ở dự án đích
+
+Chọn một tác vụ có lệnh kiểm kết quả và một model có phiên bản xác định. Chạy từ hai checkout có cùng trạng thái ban đầu của tác vụ. Đổi cấu hình muốn đo giữa hai lần. Đặt `TASK`, `MODEL` và thư mục kết quả tuyệt đối `SAMPLES` dùng chung ở ngoài working tree.
 
 ```bash
-set -o pipefail
-codex exec --json "${TASK:?Cần đặt nhiệm vụ trong TASK}" |
-  jq -c 'select(.type == "thread.started" or .type == "turn.completed")
-         | if .type == "thread.started" then {thread_id}
-           else (.usage | {input_tokens, cached_input_tokens, output_tokens}) end'
+# Trong checkout trước thay đổi
+printf '%s\n' "${TASK:?}" | python3 scripts/token_usage.py record codex "${MODEL:?}" "${SAMPLES:?}/before-1.json"
+# Trong checkout sau thay đổi
+printf '%s\n' "${TASK:?}" | python3 scripts/token_usage.py record codex "${MODEL:?}" "${SAMPLES:?}/after-1.json"
+python3 scripts/token_usage.py compare "$SAMPLES/before-1.json" "$SAMPLES/after-1.json"
 ```
+
+Mỗi lệnh `record` bắt đầu một phiên mới và để CLI chạy tác vụ đến khi kết thúc. Dùng `claude` ở cả hai lệnh để đo Claude Code. Nếu checkout cũ chưa có công cụ, gọi cùng bản script bằng đường dẫn tuyệt đối từ mỗi checkout. Công cụ hiển thị câu trả lời để đối chiếu với lệnh kiểm. Tệp JSON chỉ lưu tên CLI, model yêu cầu, thời gian và bộ đếm khi CLI thành công. Mỗi lần chạy cần một tên tệp mới.
+
+Codex báo tổng lũy kế của thread ở `turn.completed` cuối. Claude Code báo tổng trong `result.usage`. `uncached_input_tokens` bằng tổng input trừ token đọc từ cache, gồm cả phần phải ghi cache mới. Số `*_saved` dương nghĩa là bản sau dùng ít hơn. Phí ghi cache, giá model và output ảnh hưởng đến số tiền thực trả. Chỉ so các lần cùng đạt tiêu chí. Khi lặp lại, đổi thứ tự trước/sau và giữ điều kiện nghỉ tương đương.
+
+### Kết quả đã đo
+
+Trong phép thử cục bộ bằng llama.cpp và SmolLM2-135M, hai cách đặt số thứ tự lượt đều dùng 15.672 token input và 48 token output cho 24 lượt. Đặt số thứ tự ở đầu prompt khiến model phải xử lý mới 15.559 token. Đặt ở cuối sau phần chung giảm xuống 1.158. Hai lần chạy mỗi cấu hình cho cùng kết quả. Ở lượt 13, sau khi thay lịch sử bằng cùng một bản tóm tắt, số token đọc lại từ cache lần lượt là 5 và 541 trên tổng 574.
+
+Phép thử dùng phản hồi cố định `OK` để cô lập ảnh hưởng của vị trí prompt. Các lượt chạy liên tiếp trên một máy. Thời hạn cache, chất lượng sửa mã và hóa đơn Codex/Claude cần số liệu riêng. Dữ liệu từng lượt, phiên bản model và lệnh chạy lại nằm trong [bộ số đo của Base-AI-Coding](https://github.com/donghanhcungban/Base-AI-Coding/tree/main/benchmarks).
