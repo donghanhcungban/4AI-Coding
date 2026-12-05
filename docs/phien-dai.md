@@ -6,7 +6,16 @@ Trong phiên tương tác của Codex hoặc Claude Code có hỗ trợ Goals, �
 /goal Sửa lỗi cài vào đường dẫn có khoảng trắng. Hoàn tất khi cài mới và cài lại đều qua ca tái hiện, giữ tệp người dùng và bash scripts/gate.sh trả 0.
 ```
 
-Agent có thể sửa, kiểm và tiếp tục trong cùng luồng hội thoại. Chỉ kết luận hoàn tất khi có bằng chứng cho từng tiêu chí. Khi gặp giới hạn ngân sách, thiếu quyền hoặc cần quyết định về phạm vi, ghi kết quả gần nhất và phần còn vướng. [Codex Goals](https://developers.openai.com/cookbook/examples/codex/using_goals_in_codex) · [Claude Code Goals](https://code.claude.com/docs/en/goal)
+## Thực thi hết kế hoạch
+
+Khi người dùng đã giao thực hiện, xếp các bước theo phụ thuộc và nêu cách kiểm tra kết quả. Bắt đầu ngay bước đủ điều kiện. Quy trình này cũng dùng được khi CLI chưa hỗ trợ `/goal`. [Codex Goals](https://developers.openai.com/cookbook/examples/codex/using_goals_in_codex) · [Claude Code Goals](https://code.claude.com/docs/en/goal)
+
+1. Làm bước trong phạm vi và quyền hiện có. Kiểm kết quả trước khi đánh dấu xong. Nếu lỗi có thể khắc phục, chẩn đoán, sửa và kiểm lại.
+2. Nếu một bước cần quyền mới, dữ liệu hoặc quyết định từ người dùng, ghi rõ điều còn thiếu và bước phụ thuộc. Làm tiếp mọi việc độc lập, kể cả chuẩn bị bản thay đổi để người dùng duyệt. Trong lúc CI hoặc review tự động chạy, làm việc còn lại rồi quay lại lấy kết quả.
+3. Cuối mỗi vòng, rà **từng mục chưa xong**. Nếu kết quả mới đã mở được bước nào, chạy bước đó trong cùng phiên. Khi mọi tiêu chí đã đạt, báo kết quả kiểm. Khi chỉ còn việc cần người, gom các yêu cầu thành một lần bàn giao, nêu mỗi câu trả lời hoặc quyền mới sẽ mở được bước nào.
+4. Nếu phiên chạm giới hạn thực thi, lưu phần đã kiểm và phần còn mở trong `PROGRESS.md`. Khi tiếp tục, đối chiếu với trạng thái thực tế và làm tiếp từ bước đủ điều kiện đầu tiên.
+
+Ví dụ, kế hoạch gồm cập nhật mẫu ruleset, áp dụng qua API, cài thử vào repo trống và kiểm CI. Nếu API trả 403 vì thiếu quyền quản trị, đánh dấu bước áp dụng và xác minh ruleset đang chạy là chờ quyền. Tiếp tục cài thử, chạy gate và theo dõi CI. Cuối vòng mới yêu cầu quyền cho bước còn vướng. Khi có quyền, áp dụng mẫu và đọc lại ruleset để xác nhận.
 
 ## Giữ phần đầu prompt ổn định
 
