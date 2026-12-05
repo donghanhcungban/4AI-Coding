@@ -19,7 +19,7 @@ while read -r -a group; do files+=("${group[@]}"); done <<'FILES'
   .claude/hooks/pre-bash-guard.py .claude/hooks/pre-edit-guard.py .claude/hooks/pre-mcp-guard.py .claude/hooks/codex-adapter.py
   git-hooks/commit-msg git-hooks/pre-push scripts/check_claude_hooks.py scripts/gate.sh
   .github/rulesets/main.json .github/workflows/ci.yml .github/workflows/pr-title.yml .github/workflows/secret-scan.yml .github/lint/requirements.txt
-  docs/cai-dat.md docs/git-merge.md
+  docs/cai-dat.md docs/git-merge.md docs/phien-dai.md
 FILES
 
 # Kiểm tra thư mục cha trước khi ghi, kể cả ở chế độ --plan.
@@ -59,7 +59,7 @@ if [ -e "$dst/PROGRESS.md" ] || [ -L "$dst/PROGRESS.md" ]; then
 else
   echo "tạo mới    : PROGRESS.md"
   if [ "$plan" != "--plan" ]; then
-    printf '%s\n' '# Bàn giao' '' 'Việc đang làm, bước tiếp theo, trở ngại và kết quả kiểm gần nhất.' > "$dst/PROGRESS.md"
+    printf '%s\n' '# Bàn giao' '' 'Mục tiêu và tiêu chí hoàn tất, kết quả kiểm gần nhất, bước tiếp theo và trở ngại.' > "$dst/PROGRESS.md"
   fi
 fi
 if [ -e "$dst/.baseline-installed" ] || [ -L "$dst/.baseline-installed" ]; then
